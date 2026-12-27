@@ -37,6 +37,7 @@ interface CandlestickChartProps {
   palette: ChartPalette;
   fontSizePx: number;
   isIntraday?: boolean;
+  priceDecimals?: number;
 }
 
 interface BarSnapshot {
@@ -80,6 +81,7 @@ export function CandlestickChart({
   palette,
   fontSizePx,
   isIntraday = false,
+  priceDecimals = 2,
 }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -336,7 +338,7 @@ export function CandlestickChart({
     });
   }, [palette, fontSizePx, isIntraday]);
 
-  // Update color convention when toggled
+  // Update color convention & price precision (2 for stocks, 3 for ETFs) when toggled
   useEffect(() => {
     if (!candleSeriesRef.current) return;
     candleSeriesRef.current.applyOptions({
@@ -344,8 +346,13 @@ export function CandlestickChart({
       downColor,
       wickUpColor: upColor,
       wickDownColor: downColor,
+      priceFormat: {
+        type: 'price',
+        precision: priceDecimals,
+        minMove: priceDecimals === 3 ? 0.001 : 0.01,
+      },
     });
-  }, [upColor, downColor]);
+  }, [upColor, downColor, priceDecimals]);
 
   // Update series data, indicators, markers, and price lines
   useEffect(() => {
@@ -524,35 +531,35 @@ export function CandlestickChart({
             <span className="text-slate-500">开盘</span>
             <span className="text-slate-200">
               {currencySymbol}
-              {candle.open.toFixed(2)}
+              {candle.open.toFixed(priceDecimals)}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">收盘</span>
             <span className={`font-semibold ${colorCls}`}>
               {currencySymbol}
-              {candle.close.toFixed(2)}
+              {candle.close.toFixed(priceDecimals)}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">最高</span>
             <span className={upTextClass}>
               {currencySymbol}
-              {candle.high.toFixed(2)}
+              {candle.high.toFixed(priceDecimals)}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">最低</span>
             <span className={downTextClass}>
               {currencySymbol}
-              {candle.low.toFixed(2)}
+              {candle.low.toFixed(priceDecimals)}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">涨跌</span>
             <span className={colorCls}>
               {changeAmt >= 0 ? '+' : ''}
-              {changeAmt.toFixed(2)}
+              {changeAmt.toFixed(priceDecimals)}
             </span>
           </div>
           <div className="flex justify-between">
@@ -623,28 +630,28 @@ export function CandlestickChart({
         <div className="pointer-events-none absolute top-1.5 left-2.5 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.68rem] font-mono bg-slate-950/70 backdrop-blur-sm px-2 py-0.5 rounded border border-slate-800/70">
           <span className="text-slate-400">{activeSnap.displayTime}</span>
           <span className="text-slate-300">
-            开 {activeSnap.candle.open.toFixed(2)}
+            开 {activeSnap.candle.open.toFixed(priceDecimals)}
           </span>
           <span className={upTextClass}>
-            高 {activeSnap.candle.high.toFixed(2)}
+            高 {activeSnap.candle.high.toFixed(priceDecimals)}
           </span>
           <span className={downTextClass}>
-            低 {activeSnap.candle.low.toFixed(2)}
+            低 {activeSnap.candle.low.toFixed(priceDecimals)}
           </span>
           <span className="text-slate-100">
-            收 {activeSnap.candle.close.toFixed(2)}
+            收 {activeSnap.candle.close.toFixed(priceDecimals)}
           </span>
           <span className="text-slate-400">
             量 {formatVolume(activeSnap.candle.volume)}
           </span>
           {showMA && activeSnap.ma5 !== undefined && (
-            <span className="text-amber-400">MA5:{activeSnap.ma5.toFixed(2)}</span>
+            <span className="text-amber-400">MA5:{activeSnap.ma5.toFixed(priceDecimals)}</span>
           )}
           {showMA && activeSnap.ma20 !== undefined && (
-            <span className="text-sky-400">MA20:{activeSnap.ma20.toFixed(2)}</span>
+            <span className="text-sky-400">MA20:{activeSnap.ma20.toFixed(priceDecimals)}</span>
           )}
           {showMA && activeSnap.ma60 !== undefined && (
-            <span className="text-purple-400">MA60:{activeSnap.ma60.toFixed(2)}</span>
+            <span className="text-purple-400">MA60:{activeSnap.ma60.toFixed(priceDecimals)}</span>
           )}
         </div>
       )}

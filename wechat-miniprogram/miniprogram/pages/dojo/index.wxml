@@ -1,0 +1,254 @@
+<view class="{{rootClass}}">
+  <!-- Scenario Pill Bar -->
+  <scroll-view scroll-x class="scenario-scroll" enable-flex>
+    <view class="scenario-row">
+      <view
+        wx:for="{{scenarios}}"
+        wx:key="id"
+        class="pill {{index === scenarioIdx ? 'pill-active' : ''}}"
+        data-idx="{{index}}"
+        bindtap="onSelectScenario"
+      >
+        {{item.shortTitle || item.title}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- Coach Hint Banner -->
+  <view class="card hint-card" wx:if="{{activeHint}}">
+    <view class="row-between">
+      <text class="bold text-accent" style="font-size:24rpx;">💡 {{activeHint.title}}</text>
+      <text class="mono text-muted" style="font-size:22rpx;">第 {{dayNum}}/{{playableTotal}} 日</text>
+    </view>
+    <view class="text-secondary" style="font-size:24rpx; margin-top:8rpx; line-height:1.5;">
+      {{activeHint.content}}
+    </view>
+  </view>
+
+  <!-- Stop-Loss Triggered Alert -->
+  <view class="card sl-alert" wx:if="{{stopLossMsg}}">
+    <text style="font-size:24rpx;">⚠️ {{stopLossMsg}}</text>
+  </view>
+
+  <!-- Stock HUD & K-Line Canvas -->
+  <view class="card" style="padding:16rpx;">
+    <view class="row-between" style="margin-bottom:12rpx;">
+      <view class="row" style="gap:12rpx;">
+        <text class="bold text-primary">{{scenarioTitle}}</text>
+        <text class="mono bold {{dailyChgPct >= 0 ? 'text-up' : 'text-down'}}" style="font-size:34rpx;">
+          {{currency}}{{currentPriceStr}}
+        </text>
+        <text class="mono {{dailyChgPct >= 0 ? 'text-up' : 'text-down'}}" style="font-size:22rpx;">
+          {{dailyChgStr}}
+        </text>
+      </view>
+      <view class="btn-ghost" style="padding:6rpx 14rpx; font-size:22rpx;" bindtap="toggleMA">
+        {{showMA ? 'MA: 开' : 'MA: 关'}}
+      </view>
+    </view>
+
+    <kline-chart
+      candles="{{visibleCandles}}"
+      trades="{{trades}}"
+      avgCost="{{avgCost}}"
+      shares="{{shares}}"
+      stopLossPrice="{{stopLossPrice || 0}}"
+      showMA="{{showMA}}"
+      decimals="{{2}}"
+      appearance="{{appearance}}"
+    />
+
+    <!-- Playback Toolbar -->
+    <view class="playback-bar">
+      <view class="btn-primary pb-main" bindtap="stepOneDay">下一交易日 ▶</view>
+      <view class="btn-ghost pb-btn" bindtap="toggleAutoPlay">{{isPlaying ? '暂停' : '自动'}}</view>
+      <view class="btn-ghost pb-btn" bindtap="stepFiveDays">+5日</view>
+      <view class="btn-ghost pb-btn" bindtap="onReplay">重玩</view>
+      <view class="btn-ghost pb-btn text-accent" bindtap="openReview">复盘</view>
+    </view>
+  </view>
+
+  <!-- Account Summary KPI -->
+  <view class="card">
+    <view class="row-between">
+      <view>
+        <text class="text-muted" style="font-size:22rpx;">总资产净值</text>
+        <view class="mono bold text-primary" style="font-size:40rpx; margin-top:4rpx;">
+          {{currency}}{{totalEquityStr}}
+        </view>
+      </view>
+      <view style="text-align:right;">
+        <text class="text-muted" style="font-size:22rpx;">累计收益率</text>
+        <view class="mono bold {{totalReturnPct >= 0 ? 'text-up' : 'text-down'}}" style="font-size:34rpx; margin-top:4rpx;">
+          {{totalReturnStr}}
+        </view>
+      </view>
+    </view>
+    <view class="kpi-grid mono">
+      <view class="inset-box">
+        <text class="text-muted kpi-lbl">可用现金</text>
+        <view class="bold text-primary">{{currency}}{{cashStr}}</view>
+      </view>
+      <view class="inset-box">
+        <text class="text-muted kpi-lbl">持仓 / 成本</text>
+        <view class="bold text-primary">{{shares}}股 {{shares > 0 ? '@' + avgCostStr : ''}}</view>
+      </view>
+      <view class="inset-box">
+        <text class="text-muted kpi-lbl">基准(一直持有)</text>
+        <view class="bold {{bhReturnPct >= 0 ? 'text-up' : 'text-down'}}">{{bhReturnStr}}</view>
+      </view>
+      <view class="inset-box">
+        <text class="text-muted kpi-lbl">当前回撤</text>
+        <view class="bold text-warn">{{drawdownStr}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Order Panel -->
+  <view class="card">
+    <view class="side-tabs">
+      <view class="side-tab {{orderSide === 'BUY' ? 'side-buy' : ''}}" data-side="BUY" bindtap="onChangeSide">买入建仓</view>
+      <view class="side-tab {{orderSide === 'SELL' ? 'side-sell' : ''}}" data-side="SELL" bindtap="onChangeSide">卖出减仓</view>
+    </view>
+
+    <view class="row-between" style="margin:14rpx 0 8rpx; font-size:22rpx;">
+      <text class="text-muted">委托股数 (步长 {{lotSize}} 股)</text>
+      <text class="text-accent" wx:if="{{orderSide === 'BUY'}}">最多可买 {{maxBuyShares}} 股</text>
+      <text class="text-warn" wx:else>可卖 {{sellableShares}} 股 {{lockedShares > 0 ? '(T+1锁' + lockedShares + ')' : ''}}</text>
+    </view>
+
+    <input
+      class="num-input mono"
+      type="number"
+      value="{{orderShares}}"
+      bindinput="onSharesInput"
+    />
+
+    <view class="ratio-row">
+      <view class="btn-ghost ratio-btn" data-r="0.25" bindtap="applyRatio">1/4仓</view>
+      <view class="btn-ghost ratio-btn" data-r="0.5" bindtap="applyRatio">半仓</view>
+      <view class="btn-ghost ratio-btn" data-r="0.75" bindtap="applyRatio">3/4仓</view>
+      <view class="btn-ghost ratio-btn" data-r="1" bindtap="applyRatio">{{orderSide === 'BUY' ? '满仓' : '全清'}}</view>
+    </view>
+
+    <!-- Stop-Loss Discipline -->
+    <view class="inset-box" style="margin-top:16rpx;" wx:if="{{orderSide === 'BUY'}}">
+      <view class="row-between" style="margin-bottom:10rpx;">
+        <text style="font-size:22rpx;" class="text-secondary">🛡️ 自动止损价 (风控 2% 铁律)</text>
+        <view class="row" style="gap:8rpx;">
+          <view class="sl-chip" data-pct="0.05" bindtap="applyStopPct">-5%</view>
+          <view class="sl-chip" data-pct="0.08" bindtap="applyStopPct">-8%</view>
+          <view class="sl-chip" data-pct="0.1" bindtap="applyStopPct">-10%</view>
+        </view>
+      </view>
+      <input
+        class="num-input mono"
+        type="digit"
+        placeholder="留空不设止损"
+        value="{{slInput}}"
+        bindinput="onSlInput"
+      />
+      <view class="row-between mono" style="margin-top:10rpx; font-size:22rpx;">
+        <text class="text-muted">仓位 {{riskWeightPct}}%</text>
+        <text class="{{riskDangerClass}}">
+          {{riskAmtStr ? '止损风险 -' + currency + riskAmtStr + ' (-' + riskEquityPct + '%)' : '未设止损'}}
+        </text>
+      </view>
+    </view>
+
+    <!-- Trailing Stop-Loss Quick Adjuster -->
+    <view class="inset-box" style="margin-top:16rpx;" wx:if="{{orderSide === 'SELL' && shares > 0}}">
+      <view class="row-between" style="margin-bottom:10rpx; font-size:22rpx;">
+        <text class="text-muted">当前自动止损线：{{stopLossPrice ? currency + stopLossPrice : '未设'}}</text>
+      </view>
+      <view class="ratio-row">
+        <view class="btn-ghost ratio-btn text-accent" bindtap="moveSlBreakeven">移至保本</view>
+        <view class="btn-ghost ratio-btn text-warn" bindtap="moveSlTrail">跟踪 -6%</view>
+        <view class="btn-ghost ratio-btn" bindtap="clearSl">取消止损</view>
+      </view>
+    </view>
+
+    <view class="err-box" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+    <view
+      class="{{orderSide === 'BUY' ? 'btn-primary' : 'btn-sell'}}"
+      style="margin-top:18rpx;"
+      bindtap="onSubmitOrder"
+    >
+      {{isFinished ? '本局已结束' : (orderSide === 'BUY' ? '确认买入 ' + orderShares + ' 股' : '确认卖出 ' + orderShares + ' 股')}}
+    </view>
+  </view>
+
+  <!-- Recent Trades -->
+  <view class="card" wx:if="{{recentTrades.length > 0}}">
+    <view class="bold text-primary" style="font-size:26rpx; margin-bottom:12rpx;">成交明细 ({{trades.length}})</view>
+    <view class="trade-row inset-box" wx:for="{{recentTrades}}" wx:key="id">
+      <view>
+        <text class="badge {{item.side === 'BUY' ? 'badge-accent' : ''}}" style="margin-right:10rpx;">
+          {{item.side === 'BUY' ? '买' : (item.isStopLossAuto ? '止损' : '卖')}}
+        </text>
+        <text class="mono text-primary">{{item.shares}}股 @ {{item.priceStr}}</text>
+      </view>
+      <text class="mono bold {{item.pnlPositive ? 'text-up' : 'text-down'}}" wx:if="{{item.pnlStr}}">
+        {{item.pnlStr}}
+      </text>
+    </view>
+  </view>
+
+  <!-- Review Modal -->
+  <view class="modal-mask" wx:if="{{showReview && reviewReport}}">
+    <view class="modal-box card">
+      <view class="row-between">
+        <view class="row" style="gap:16rpx;">
+          <view class="grade-badge">{{reviewReport.grade}}</view>
+          <view>
+            <text class="text-accent" style="font-size:22rpx;">盲测揭晓 · 交易体检</text>
+            <view class="bold text-primary" style="font-size:30rpx;">{{scenarioTitle}}</view>
+          </view>
+        </view>
+        <view class="btn-ghost" style="padding:8rpx 16rpx;" bindtap="closeReview">关闭</view>
+      </view>
+
+      <view class="inset-box" style="margin-top:16rpx; font-size:22rpx; line-height:1.5;">
+        <text class="text-secondary">{{scenarioReveal}}</text>
+      </view>
+
+      <view class="kpi-grid mono" style="margin-top:16rpx;">
+        <view class="inset-box">
+          <text class="kpi-lbl text-muted">你的收益</text>
+          <view class="bold {{reviewReport.totalReturnPct >= 0 ? 'text-up' : 'text-down'}}">{{reviewReport.totalReturnPct}}%</view>
+        </view>
+        <view class="inset-box">
+          <text class="kpi-lbl text-muted">一直持有</text>
+          <view class="bold {{reviewReport.benchmarkReturnPct >= 0 ? 'text-up' : 'text-down'}}">{{reviewReport.benchmarkReturnPct}}%</view>
+        </view>
+        <view class="inset-box">
+          <text class="kpi-lbl text-muted">无脑定投</text>
+          <view class="bold {{reviewReport.dcaReturnPct >= 0 ? 'text-up' : 'text-down'}}">{{reviewReport.dcaReturnPct}}%</view>
+        </view>
+        <view class="inset-box">
+          <text class="kpi-lbl text-muted">MA5/20趋势</text>
+          <view class="bold {{reviewReport.maReturnPct >= 0 ? 'text-up' : 'text-down'}}">{{reviewReport.maReturnPct}}%</view>
+        </view>
+      </view>
+
+      <view class="inset-box mono" style="margin-top:12rpx; font-size:22rpx;">
+        <view>最大回撤：-{{reviewReport.maxDrawdownPct}}% (基准 -{{reviewReport.benchmarkMaxDrawdownPct}}%)</view>
+        <view style="margin-top:6rpx;">买卖：{{reviewReport.buyCount}}买/{{reviewReport.sellCount}}卖 · 胜率 {{reviewReport.winRatePct}}% · 盈亏比 {{reviewReport.payoffRatio || '--'}}</view>
+      </view>
+
+      <view style="margin-top:14rpx;" wx:for="{{reviewReport.habits}}" wx:key="title">
+        <view class="habit-item inset-box">
+          <view class="bold" style="font-size:24rpx;">{{item.title}}</view>
+          <view class="text-muted" style="font-size:22rpx; margin-top:4rpx;">{{item.detail}}</view>
+        </view>
+      </view>
+
+      <view class="row-between" style="margin-top:20rpx; gap:12rpx;">
+        <view class="btn-ghost" style="flex:1;" bindtap="copyReport">复制发AI复盘</view>
+        <view class="btn-ghost" bindtap="onReplay">重玩</view>
+        <view class="btn-primary" style="flex:1;" bindtap="nextScenario" wx:if="{{hasNextScenario}}">下一关 →</view>
+      </view>
+    </view>
+  </view>
+</view>

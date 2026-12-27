@@ -20,6 +20,7 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+project.private.config.json
 
 # Environment variables
 .env

@@ -320,15 +320,62 @@ async function fetchQuotes(symbols: string[]): Promise<LiveQuote[]> {
   return parseTencentQuotes(raw, symbols);
 }
 
+async function fetchSingleFqKlineChunk(
+  klineSymbol: string,
+  kPeriod: 'day' | 'week' | 'month',
+  count: number,
+  endDate = '',
+  market: 'CN_A' | 'HK' | 'US',
+): Promise<LiveCandle[]> {
+  const chunkCount = Math.min(640, Math.max(20, count));
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(klineSymbol)},${kPeriod},,${encodeURIComponent(endDate)},${chunkCount},qfq`;
+  const raw = await fetchGbkText(url);
+  const json = JSON.parse(raw) as {
+    data?: Record<string, Record<string, unknown>>;
+  };
+  const node = json.data?.[klineSymbol] ?? Object.values(json.data ?? {})[0];
+  const rows =
+    ((node?.[`qfq${kPeriod}`] ?? node?.[kPeriod]) as unknown[][]) ?? [];
+
+  const candles: LiveCandle[] = [];
+  for (const row of rows) {
+    const dateStr = String(row[0] ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
+    // Tencent order: [date, open, close, high, low, volume]
+    const open = Number(row[1]);
+    const close = Number(row[2]);
+    const high = Number(row[3]);
+    const low = Number(row[4]);
+    const rawVol = Number(row[5]);
+    if (!Number.isFinite(open) || !Number.isFinite(close)) continue;
+    candles.push({
+      time: dateStr,
+      label: dateStr,
+      open,
+      high,
+      low,
+      close,
+      volume: market === 'CN_A' ? Math.round(rawVol * 100) : Math.round(rawVol),
+    });
+  }
+  return candles;
+}
+
+function prevCalendarDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 async function fetchKline(
   symbol: string,
   period: string,
   count: number,
 ): Promise<LiveCandle[]> {
   const market = detectMarket(symbol);
-  const safeCount = Math.min(320, Math.max(20, count));
 
   if (period === 'm5' || period === 'm15' || period === 'm60') {
+    const safeCount = Math.min(320, Math.max(20, count));
     const querySym = market === 'US' ? symbol : symbol.toLowerCase();
     const url = `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${encodeURIComponent(querySym)},${period},,${safeCount}`;
     const raw = await fetchGbkText(url);
@@ -361,10 +408,13 @@ async function fetchKline(
     return candles;
   }
 
-  // Daily or Weekly (qfq前复权)
-  const kPeriod = period === 'week' ? 'week' : 'day';
+  // Daily, Weekly, or Monthly (qfq前复权) with automatic multi-chunk paging for long spans (up to 5+ years daily)
+  const kPeriod: 'day' | 'week' | 'month' =
+    period === 'month' ? 'month' : period === 'week' ? 'week' : 'day';
+  const maxAllowed = kPeriod === 'day' ? 1300 : kPeriod === 'week' ? 520 : 240;
+  const targetCount = Math.min(maxAllowed, Math.max(20, count));
+
   let klineSymbol = market === 'US' ? symbol : symbol.toLowerCase();
-  // Ensure US symbol has exchange suffix if missing by querying quote first
   if (market === 'US' && !klineSymbol.includes('.')) {
     const quotes = await fetchQuotes([klineSymbol]);
     if (quotes[0]?.symbol) {
@@ -372,37 +422,34 @@ async function fetchKline(
     }
   }
 
-  const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(klineSymbol)},${kPeriod},,,${safeCount},qfq`;
-  const raw = await fetchGbkText(url);
-  const json = JSON.parse(raw) as {
-    data?: Record<string, Record<string, unknown>>;
-  };
-  const node = json.data?.[klineSymbol] ?? Object.values(json.data ?? {})[0];
-  const rows =
-    ((node?.[`qfq${kPeriod}`] ?? node?.[kPeriod]) as unknown[][]) ?? [];
+  const byDate = new Map<string, LiveCandle>();
+  let endDate = '';
+  const maxChunks = Math.ceil(targetCount / 640);
 
-  const candles: LiveCandle[] = [];
-  for (const row of rows) {
-    const dateStr = String(row[0] ?? '');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) continue;
-    // Tencent order: [date, open, close, high, low, volume]
-    const open = Number(row[1]);
-    const close = Number(row[2]);
-    const high = Number(row[3]);
-    const low = Number(row[4]);
-    const rawVol = Number(row[5]);
-    if (!Number.isFinite(open) || !Number.isFinite(close)) continue;
-    candles.push({
-      time: dateStr,
-      label: dateStr,
-      open,
-      high,
-      low,
-      close,
-      volume: market === 'CN_A' ? Math.round(rawVol * 100) : Math.round(rawVol),
-    });
+  for (let step = 0; step < maxChunks && byDate.size < targetCount; step++) {
+    const remaining = targetCount - byDate.size;
+    const chunk = await fetchSingleFqKlineChunk(
+      klineSymbol,
+      kPeriod,
+      Math.min(640, remaining + 10),
+      endDate,
+      market,
+    );
+    if (chunk.length === 0) break;
+    const prevSize = byDate.size;
+    for (const c of chunk) {
+      byDate.set(String(c.time), c);
+    }
+    if (byDate.size === prevSize || chunk.length < 600) break;
+    endDate = prevCalendarDate(String(chunk[0].time));
   }
-  return candles;
+
+  const merged = Array.from(byDate.values()).sort((a, b) =>
+    String(a.time).localeCompare(String(b.time)),
+  );
+  return merged.length > targetCount
+    ? merged.slice(merged.length - targetCount)
+    : merged;
 }
 
 const etfHoldingsCache = new Map<

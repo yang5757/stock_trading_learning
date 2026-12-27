@@ -1,0 +1,373 @@
+<view class="{{rootClass}}">
+  <!-- Search Bar (Sector + Real Stock) -->
+  <view class="card" style="padding:18rpx;">
+    <view class="search-row">
+      <input
+        class="search-input"
+        placeholder="搜领域或股票：人工智能、芯片、510300、600519"
+        value="{{searchQuery}}"
+        bindinput="onSearchInput"
+      />
+      <view class="btn-ghost" style="padding:10rpx 16rpx;" bindtap="manualRefresh">同步</view>
+    </view>
+
+    <!-- Search Suggestions Dropdown -->
+    <view class="search-drop" wx:if="{{searchQuery && (matchedSectors.length > 0 || searchResults.length > 0)}}">
+      <view wx:if="{{matchedSectors.length > 0}}" class="drop-section">
+        <view class="drop-title text-accent">✨ 相关领域与代表公司</view>
+        <view wx:for="{{matchedSectors}}" wx:key="id" class="sector-drop">
+          <view class="row-between">
+            <text class="bold text-primary" style="font-size:24rpx;">{{item.name}}</text>
+            <view class="pill pill-active" style="padding:4rpx 14rpx; font-size:20rpx;" data-id="{{item.id}}" bindtap="openSector">展开全览</view>
+          </view>
+          <view class="sector-chips">
+            <view
+              wx:for="{{item.companies}}"
+              wx:for-item="c"
+              wx:key="symbol"
+              class="chip-btn"
+              data-symbol="{{c.symbol}}"
+              bindtap="onPickSymbol"
+            >
+              <text class="bold">{{c.name}}</text>
+              <text class="text-muted" style="font-size:18rpx; margin-left:6rpx;">{{c.role}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{searchResults.length > 0}}" class="drop-section">
+        <view class="drop-title text-muted">全市场个股</view>
+        <view
+          wx:for="{{searchResults}}"
+          wx:key="symbol"
+          class="drop-row row-between"
+          data-symbol="{{item.symbol}}"
+          bindtap="onPickSymbol"
+        >
+          <text class="bold text-primary">{{item.name}}</text>
+          <text class="mono text-muted">{{item.code}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- Sector Discovery Pill Ribbon -->
+    <scroll-view scroll-x class="scroll-x" enable-flex style="margin-top:14rpx;">
+      <view class="pill-row">
+        <view
+          wx:for="{{sectors}}"
+          wx:key="id"
+          class="pill {{activeSectorId === item.id ? 'pill-active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="toggleSector"
+        >
+          {{item.shortName}}
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Expanded Sector Explorer -->
+    <view class="inset-box" style="margin-top:14rpx;" wx:if="{{activeSector}}">
+      <view class="row-between">
+        <text class="bold text-primary">{{activeSector.name}}</text>
+        <view class="row" style="gap:10rpx;">
+          <text class="text-accent" style="font-size:22rpx;" bindtap="addSectorToWatch">+全加自选</text>
+          <text class="text-muted" style="font-size:22rpx;" bindtap="closeSector">收起</text>
+        </view>
+      </view>
+      <view class="text-secondary" style="font-size:22rpx; margin-top:6rpx;">{{activeSector.summary}}</view>
+      <view class="text-warn" style="font-size:20rpx; margin-top:4rpx;">风控：{{activeSector.riskTip}}</view>
+      <view class="sector-grid">
+        <view
+          wx:for="{{activeSectorCards}}"
+          wx:key="symbol"
+          class="sector-card"
+          data-symbol="{{item.symbol}}"
+          bindtap="onPickSymbol"
+        >
+          <view class="bold text-primary" style="font-size:24rpx;">{{item.name}}</view>
+          <view class="text-muted" style="font-size:18rpx; margin:2rpx 0 6rpx;">{{item.role}}</view>
+          <view class="row-between mono" style="font-size:20rpx;">
+            <text class="text-secondary">{{item.priceStr}}</text>
+            <text class="{{item.isUp ? 'text-up' : 'text-down'}}">{{item.chgStr}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- API Error Notice -->
+  <view class="card err-card" wx:if="{{apiError}}">
+    <text style="font-size:22rpx;">⚠️ {{apiError}}</text>
+  </view>
+
+  <!-- Watchlist Horizontal Strip -->
+  <scroll-view scroll-x class="scroll-x" enable-flex style="margin-bottom:16rpx;">
+    <view class="watch-row">
+      <view
+        wx:for="{{watchCards}}"
+        wx:key="symbol"
+        class="watch-card {{item.symbol === selectedSymbol ? 'watch-active' : ''}}"
+        data-symbol="{{item.symbol}}"
+        bindtap="onPickSymbol"
+      >
+        <view class="row-between">
+          <text class="bold text-primary" style="font-size:22rpx;">{{item.name}}</text>
+          <text class="badge badge-accent" wx:if="{{item.held}}" style="font-size:18rpx;">持</text>
+        </view>
+        <view class="row-between mono" style="margin-top:6rpx; font-size:20rpx;">
+          <text class="text-secondary">{{item.priceStr}}</text>
+          <text class="{{item.isUp ? 'text-up' : 'text-down'}}">{{item.chgStr}}</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- Active Stock Quote + Multi-Period Canvas K-Line -->
+  <view class="card" style="padding:18rpx;">
+    <view class="row-between">
+      <view>
+        <view class="row" style="gap:10rpx;">
+          <text class="bold text-primary" style="font-size:32rpx;">{{quoteName}}</text>
+          <text class="mono text-muted" style="font-size:22rpx;">{{selectedSymbol}}</text>
+        </view>
+        <view class="row mono" style="gap:12rpx; margin-top:6rpx;">
+          <text class="bold {{quoteIsUp ? 'text-up' : 'text-down'}}" style="font-size:40rpx;">{{quotePriceStr}}</text>
+          <text class="{{quoteIsUp ? 'text-up' : 'text-down'}}" style="font-size:24rpx;">{{quoteChgStr}}</text>
+        </view>
+      </view>
+      <view style="text-align:right;">
+        <view class="btn-ghost text-accent" style="padding:8rpx 16rpx; font-size:22rpx;" bindtap="onImportBlind">
+          历史盲测
+        </view>
+        <view class="text-muted mono" style="font-size:18rpx; margin-top:6rpx;">
+          {{isTradingHours ? '● 盘中3s刷新' : '○ 休市 ' + lastSyncTime}}
+        </view>
+      </view>
+    </view>
+
+    <view class="meta-strip mono text-muted" wx:if="{{quoteMeta}}">
+      <text>开 {{quoteMeta.open}}</text>
+      <text class="text-up">高 {{quoteMeta.high}}</text>
+      <text class="text-down">低 {{quoteMeta.low}}</text>
+      <text>量 {{quoteMeta.vol}}</text>
+      <text wx:if="{{quoteMeta.limit}}">涨跌停 {{quoteMeta.limit}}</text>
+    </view>
+
+    <!-- Period Tabs -->
+    <view class="period-row">
+      <view
+        wx:for="{{periods}}"
+        wx:key="id"
+        class="period-btn {{period === item.id ? 'period-active' : ''}}"
+        data-p="{{item.id}}"
+        bindtap="onChangePeriod"
+      >
+        {{item.label}}
+      </view>
+      <view class="period-btn" bindtap="toggleMA">{{showMA ? 'MA开' : 'MA关'}}</view>
+    </view>
+
+    <!-- Selectable Historical Time Span -->
+    <view class="span-row">
+      <text class="text-muted" style="font-size:20rpx; margin-right:6rpx;">跨度:</text>
+      <view
+        wx:for="{{spanOptions}}"
+        wx:key="count"
+        class="span-btn {{spanCount === item.count ? 'span-active' : ''}}"
+        data-count="{{item.count}}"
+        bindtap="onChangeSpan"
+      >
+        {{item.label}}
+      </view>
+      <text class="mono text-muted" style="font-size:18rpx; margin-left:auto;" wx:if="{{displayCandles.length > 0}}">
+        {{displayCandles.length}}根
+      </text>
+    </view>
+
+    <kline-chart
+      candles="{{displayCandles}}"
+      trades="{{chartMarkers}}"
+      avgCost="{{posAvgCost}}"
+      shares="{{posShares}}"
+      stopLossPrice="{{posStopLoss}}"
+      showMA="{{showMA}}"
+      decimals="{{priceDecimals}}"
+      appearance="{{appearance}}"
+    />
+  </view>
+
+  <!-- ETF Top-10 Constituents Panel -->
+  <view class="card" wx:if="{{isCurrentEtf}}">
+    <view class="row-between" style="margin-bottom:12rpx;">
+      <text class="bold text-primary" style="font-size:26rpx;">📊 ETF 前十大重仓组成公司</text>
+      <text class="mono text-accent" style="font-size:22rpx;" wx:if="{{etfHoldings && etfHoldings.top10WeightPct}}">
+        前十合计 {{etfHoldings.top10WeightPct}}%
+      </text>
+    </view>
+    <view class="text-muted" style="font-size:22rpx;" wx:if="{{loadingHoldings}}">正在拉取最新季报持仓...</view>
+    <view class="text-warn" style="font-size:22rpx;" wx:if="{{etfHoldings && etfHoldings.note}}">{{etfHoldings.note}}</view>
+    <view class="etf-grid" wx:if="{{etfHoldings && etfHoldings.holdings.length > 0}}">
+      <view
+        wx:for="{{etfHoldings.holdings}}"
+        wx:key="code"
+        class="etf-row inset-box"
+        data-symbol="{{item.symbol}}"
+        bindtap="onPickSymbol"
+      >
+        <view>
+          <text class="text-muted mono" style="margin-right:8rpx; font-size:20rpx;">{{item.rank}}</text>
+          <text class="bold text-primary" style="font-size:24rpx;">{{item.name}}</text>
+          <view class="text-muted mono" style="font-size:20rpx;">{{item.code}}</view>
+        </view>
+        <view style="text-align:right;" class="mono">
+          <view class="bold text-accent" style="font-size:24rpx;">{{item.weightPct}}%</view>
+          <view style="font-size:20rpx;" wx:if="{{item.price !== null}}">
+            <text class="text-secondary">{{item.currencySymbol}}{{item.price}} </text>
+            <text class="{{item.changePct >= 0 ? 'text-up' : 'text-down'}}">{{item.changePct >= 0 ? '+' : ''}}{{item.changePct}}%</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Real 5-Level Order Book -->
+  <view class="card" wx:if="{{bids.length > 0 || asks.length > 0}}">
+    <view class="row-between" style="margin-bottom:10rpx;">
+      <text class="bold text-primary" style="font-size:24rpx;">真实五档盘口（点击价格填入限价）</text>
+      <text class="mono text-muted" style="font-size:20rpx;">单位：手</text>
+    </view>
+    <view class="book-grid mono">
+      <view>
+        <view
+          wx:for="{{bids}}"
+          wx:key="index"
+          class="book-row"
+          data-px="{{item.price}}"
+          bindtap="onTapBookPrice"
+        >
+          <text class="text-muted">买{{index + 1}}</text>
+          <text class="{{item.isUp ? 'text-up' : 'text-down'}} bold">{{item.priceStr}}</text>
+          <text class="text-secondary">{{item.volumeLots}}</text>
+        </view>
+      </view>
+      <view>
+        <view
+          wx:for="{{asks}}"
+          wx:key="index"
+          class="book-row"
+          data-px="{{item.price}}"
+          bindtap="onTapBookPrice"
+        >
+          <text class="text-muted">卖{{index + 1}}</text>
+          <text class="{{item.isUp ? 'text-up' : 'text-down'}} bold">{{item.priceStr}}</text>
+          <text class="text-secondary">{{item.volumeLots}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Virtual Money Account & Order Form -->
+  <view class="card">
+    <view class="row-between">
+      <view>
+        <text class="text-muted" style="font-size:22rpx;">虚拟账户总资产 (¥)</text>
+        <view class="mono bold text-primary" style="font-size:38rpx;">¥{{summary.totalEquityStr}}</view>
+      </view>
+      <view style="text-align:right;">
+        <text class="text-accent" style="font-size:22rpx;" bindtap="onResetAccount">重置本金</text>
+        <view class="mono bold {{summary.totalPnlCny >= 0 ? 'text-up' : 'text-down'}}" style="font-size:28rpx; margin-top:4rpx;">
+          {{summary.returnStr}} (¥{{summary.pnlStr}})
+        </view>
+      </view>
+    </view>
+
+    <view class="row-between inset-box mono" style="margin:14rpx 0; font-size:22rpx;">
+      <text>可用：¥{{summary.cashStr}}</text>
+      <text>市值：¥{{summary.mvStr}}</text>
+    </view>
+
+    <!-- Order Controls -->
+    <view class="side-tabs">
+      <view class="side-tab {{side === 'BUY' ? 'side-buy' : ''}}" data-side="BUY" bindtap="onChangeSide">模拟买入</view>
+      <view class="side-tab {{side === 'SELL' ? 'side-sell' : ''}}" data-side="SELL" bindtap="onChangeSide">模拟卖出</view>
+    </view>
+
+    <view class="row-between" style="margin:14rpx 0 8rpx;">
+      <view class="row" style="gap:10rpx;">
+        <view class="pill {{orderType === 'MARKET' ? 'pill-active' : ''}}" data-ot="MARKET" bindtap="onChangeOrderType">市价成交</view>
+        <view class="pill {{orderType === 'LIMIT' ? 'pill-active' : ''}}" data-ot="LIMIT" bindtap="onChangeOrderType">限价挂单</view>
+      </view>
+      <text class="mono text-muted" style="font-size:22rpx;">
+        {{side === 'BUY' ? '可买 ' + maxBuyShares : '可卖 ' + sellableShares}} 股
+      </text>
+    </view>
+
+    <view class="row-between" style="margin:10rpx 0;" wx:if="{{orderType === 'LIMIT'}}">
+      <text class="text-muted" style="font-size:24rpx;">限价价格</text>
+      <input class="num-input mono" style="width:240rpx;" type="digit" value="{{limitPriceInput}}" bindinput="onLimitInput" />
+    </view>
+
+    <input class="num-input mono" type="number" value="{{shares}}" bindinput="onSharesInput" />
+
+    <view class="ratio-row">
+      <view class="btn-ghost ratio-btn" data-r="0.25" bindtap="applyRatio">1/4</view>
+      <view class="btn-ghost ratio-btn" data-r="0.5" bindtap="applyRatio">半仓</view>
+      <view class="btn-ghost ratio-btn" data-r="0.75" bindtap="applyRatio">3/4</view>
+      <view class="btn-ghost ratio-btn" data-r="1" bindtap="applyRatio">{{side === 'BUY' ? '满仓' : '全清'}}</view>
+    </view>
+
+    <view class="feedback-ok" wx:if="{{feedbackOk}}">{{feedbackOk}}</view>
+    <view class="feedback-err" wx:if="{{feedbackErr}}">{{feedbackErr}}</view>
+
+    <view class="{{side === 'BUY' ? 'btn-primary' : 'btn-sell'}}" style="margin-top:16rpx;" bindtap="onPlaceOrder">
+      {{orderType === 'MARKET' ? (side === 'BUY' ? '市价买入 ' + shares + ' 股' : '市价卖出 ' + shares + ' 股') : (side === 'BUY' ? '挂限价买单 ' + shares + ' 股' : '挂限价卖单 ' + shares + ' 股')}}
+    </view>
+  </view>
+
+  <!-- Positions / Pending / Trades -->
+  <view class="card">
+    <view class="sub-tabs">
+      <view class="sub-tab {{bottomTab === 'pos' ? 'sub-active' : ''}}" data-t="pos" bindtap="onBottomTab">持仓({{posList.length}})</view>
+      <view class="sub-tab {{bottomTab === 'pend' ? 'sub-active' : ''}}" data-t="pend" bindtap="onBottomTab">挂单({{pendingList.length}})</view>
+      <view class="sub-tab {{bottomTab === 'trades' ? 'sub-active' : ''}}" data-t="trades" bindtap="onBottomTab">成交({{tradeList.length}})</view>
+    </view>
+
+    <view wx:if="{{bottomTab === 'pos'}}">
+      <view class="text-muted" style="text-align:center; padding:24rpx; font-size:22rpx;" wx:if="{{posList.length === 0}}">暂无持仓</view>
+      <view wx:for="{{posList}}" wx:key="symbol" class="inset-box row-between" style="margin-bottom:10rpx;" data-symbol="{{item.symbol}}" bindtap="onPickSymbol">
+        <view>
+          <text class="bold text-primary">{{item.name}}</text>
+          <text class="mono text-muted" style="margin-left:10rpx; font-size:22rpx;">{{item.shares}}股 {{item.locked > 0 ? '(锁' + item.locked + ')' : ''}}</text>
+          <view class="mono text-muted" style="font-size:20rpx;">成本 {{item.avgCostStr}} / 现价 {{item.curPxStr}}</view>
+        </view>
+        <view class="mono bold {{item.pnl >= 0 ? 'text-up' : 'text-down'}}" style="text-align:right;">
+          <view>{{item.pnlStr}}</view>
+          <view style="font-size:20rpx;">{{item.pnlPctStr}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{bottomTab === 'pend'}}">
+      <view class="text-muted" style="text-align:center; padding:24rpx; font-size:22rpx;" wx:if="{{pendingList.length === 0}}">暂无限价挂单</view>
+      <view wx:for="{{pendingList}}" wx:key="id" class="inset-box row-between" style="margin-bottom:10rpx;">
+        <view>
+          <text class="bold text-primary">{{item.side === 'BUY' ? '买' : '卖'}} {{item.name}}</text>
+          <view class="mono text-muted" style="font-size:20rpx;">{{item.shares}}股 @ {{item.limitPrice}}</view>
+        </view>
+        <view class="btn-ghost text-up" style="padding:6rpx 14rpx;" data-id="{{item.id}}" bindtap="onCancelOrder">撤单</view>
+      </view>
+    </view>
+
+    <view wx:if="{{bottomTab === 'trades'}}">
+      <view class="text-muted" style="text-align:center; padding:24rpx; font-size:22rpx;" wx:if="{{tradeList.length === 0}}">暂无成交</view>
+      <view wx:for="{{tradeList}}" wx:key="id" class="inset-box row-between" style="margin-bottom:10rpx; font-size:22rpx;">
+        <view>
+          <text class="bold text-primary">{{item.side === 'BUY' ? '买' : '卖'}} {{item.name}}</text>
+          <view class="mono text-muted" style="font-size:20rpx;">{{item.shares}}股 @ {{item.priceNative}}</view>
+        </view>
+        <text class="mono bold {{item.pnlPos ? 'text-up' : 'text-down'}}">{{item.pnlStr}}</text>
+      </view>
+    </view>
+  </view>
+</view>

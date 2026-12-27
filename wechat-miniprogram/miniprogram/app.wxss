@@ -1,0 +1,214 @@
+/* Global Design Tokens & Themes for StockDojo Mini Program */
+page {
+  --bg-page: #020617;
+  --bg-card: #0f172a;
+  --bg-inset: #0b1120;
+  --border-color: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #0284c7;
+  --accent-light: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --up-color: #ef4444;
+  --down-color: #22c55e;
+  --warn-color: #f59e0b;
+  --font-scale: 1;
+
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  box-sizing: border-box;
+}
+
+.app-root {
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  padding: 20rpx 24rpx 48rpx;
+  box-sizing: border-box;
+}
+
+/* Surface Themes */
+.theme-obsidian {
+  --bg-page: #09090b;
+  --bg-card: #141417;
+  --bg-inset: #1c1c21;
+  --border-color: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+}
+
+.theme-forest {
+  --bg-page: #03110d;
+  --bg-card: #081e18;
+  --bg-inset: #051612;
+  --border-color: #13352b;
+  --text-primary: #f0faf6;
+  --text-secondary: #bdd9cf;
+  --text-muted: #87b0a2;
+}
+
+.theme-light {
+  --bg-page: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-inset: #f8fafc;
+  --border-color: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+}
+
+/* Accent Colors */
+.accent-sky {
+  --accent: #0284c7;
+  --accent-light: #38bdf8;
+  --accent-soft: rgba(2, 132, 199, 0.14);
+}
+
+.accent-emerald {
+  --accent: #059669;
+  --accent-light: #10b981;
+  --accent-soft: rgba(5, 150, 105, 0.14);
+}
+
+.accent-amber {
+  --accent: #d97706;
+  --accent-light: #f59e0b;
+  --accent-soft: rgba(217, 119, 6, 0.15);
+}
+
+.accent-violet {
+  --accent: #7c3aed;
+  --accent-light: #a78bfa;
+  --accent-soft: rgba(124, 58, 237, 0.15);
+}
+
+.accent-rose {
+  --accent: #e11d48;
+  --accent-light: #fb7185;
+  --accent-soft: rgba(225, 29, 72, 0.15);
+}
+
+/* Color Convention: International green-up / red-down */
+.colors-intl {
+  --up-color: #22c55e;
+  --down-color: #ef4444;
+}
+
+/* Font Size Tiers */
+.font-sm { font-size: 24rpx; }
+.font-md { font-size: 28rpx; }
+.font-lg { font-size: 32rpx; }
+.font-xl { font-size: 36rpx; }
+
+/* Reusable Primitives */
+.card {
+  background-color: var(--bg-card);
+  border: 1rpx solid var(--border-color);
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.inset-box {
+  background-color: var(--bg-inset);
+  border: 1rpx solid var(--border-color);
+  border-radius: 14rpx;
+  padding: 16rpx;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.row-between {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.row-wrap {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.text-primary { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+.text-accent { color: var(--accent-light); }
+.text-up { color: var(--up-color); }
+.text-down { color: var(--down-color); }
+.text-warn { color: var(--warn-color); }
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.bold { font-weight: 700; }
+
+.btn-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+  border-radius: 14rpx;
+  padding: 18rpx 24rpx;
+  font-weight: 700;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.btn-sell {
+  background-color: #d97706;
+  color: #ffffff;
+  border-radius: 14rpx;
+  padding: 18rpx 24rpx;
+  font-weight: 700;
+  text-align: center;
+  font-size: 28rpx;
+}
+
+.btn-ghost {
+  background-color: var(--bg-inset);
+  color: var(--text-secondary);
+  border: 1rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 12rpx 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+}
+
+.pill {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--border-color);
+  background-color: var(--bg-inset);
+  color: var(--text-secondary);
+  font-size: 24rpx;
+  white-space: nowrap;
+}
+
+.pill-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.badge-accent {
+  background-color: var(--accent-soft);
+  color: var(--accent-light);
+}

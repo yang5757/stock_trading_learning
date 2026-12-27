@@ -1,0 +1,7 @@
+{
+  "name": "marketProxy",
+  "version": "1.0.0",
+  "description": "StockDojo WeChat CloudBase market data proxy (Tencent Finance + TiantianFund ETF holdings)",
+  "main": "index.js",
+  "dependencies": {}
+}

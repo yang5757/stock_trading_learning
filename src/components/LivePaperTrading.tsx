@@ -69,6 +69,52 @@ function fmtCompact(n: number): string {
   return n.toLocaleString();
 }
 
+interface SpanOption {
+  label: string;
+  count: number;
+}
+
+const SPAN_OPTIONS_BY_PERIOD: Record<KlinePeriod, SpanOption[]> = {
+  day: [
+    { label: '近3月', count: 65 },
+    { label: '近1年', count: 250 },
+    { label: '近3年', count: 730 },
+    { label: '近5年', count: 1250 },
+  ],
+  week: [
+    { label: '近1年', count: 52 },
+    { label: '近3年', count: 156 },
+    { label: '近5年', count: 260 },
+    { label: '近10年', count: 520 },
+  ],
+  month: [
+    { label: '近3年', count: 36 },
+    { label: '近5年', count: 60 },
+    { label: '近10年', count: 120 },
+    { label: '近20年', count: 240 },
+  ],
+  m5: [
+    { label: '120根', count: 120 },
+    { label: '240根', count: 240 },
+    { label: '320根', count: 320 },
+  ],
+  m15: [
+    { label: '120根', count: 120 },
+    { label: '240根', count: 240 },
+    { label: '320根', count: 320 },
+  ],
+  m60: [
+    { label: '120根', count: 120 },
+    { label: '240根', count: 240 },
+    { label: '320根', count: 320 },
+  ],
+};
+
+function getDefaultSpanCount(period: KlinePeriod): number {
+  const opts = SPAN_OPTIONS_BY_PERIOD[period];
+  return opts[1]?.count ?? opts[0].count;
+}
+
 export function LivePaperTrading({
   cnColors,
   palette,
@@ -82,6 +128,7 @@ export function LivePaperTrading({
     () => loadPaperAccount().watchlist[0] || DEFAULT_WATCHLIST[0],
   );
   const [period, setPeriod] = useState<KlinePeriod>('day');
+  const [spanCount, setSpanCount] = useState<number>(() => getDefaultSpanCount('day'));
   const [showMA, setShowMA] = useState(true);
   const [showBoll, setShowBoll] = useState(false);
 
@@ -89,8 +136,9 @@ export function LivePaperTrading({
   const [klineState, setKlineState] = useState<{
     symbol: string;
     period: KlinePeriod;
+    count: number;
     candles: LiveCandle[];
-  }>({ symbol: '', period: 'day', candles: [] });
+  }>({ symbol: '', period: 'day', count: 250, candles: [] });
   const [loadingKline, setLoadingKline] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [lastSyncTime, setLastSyncTime] = useState<string>('--:--:--');
@@ -194,18 +242,20 @@ export function LivePaperTrading({
       if (!selectedSymbol) return;
       const reqSymbol = selectedSymbol;
       const reqPeriod = period;
+      const reqCount = spanCount;
       if (!silent) {
         setLoadingKline(true);
         setKlineState((prev) =>
-          prev.symbol === reqSymbol && prev.period === reqPeriod
+          prev.symbol === reqSymbol &&
+          prev.period === reqPeriod &&
+          prev.count === reqCount
             ? prev
-            : { symbol: reqSymbol, period: reqPeriod, candles: [] },
+            : { symbol: reqSymbol, period: reqPeriod, count: reqCount, candles: [] },
         );
       }
       try {
-        const count = reqPeriod === 'day' ? 160 : reqPeriod === 'week' ? 120 : 140;
         const res = await fetch(
-          `/api/market/kline?symbol=${encodeURIComponent(reqSymbol)}&period=${reqPeriod}&count=${count}`,
+          `/api/market/kline?symbol=${encodeURIComponent(reqSymbol)}&period=${reqPeriod}&count=${reqCount}`,
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as {
@@ -216,6 +266,7 @@ export function LivePaperTrading({
         setKlineState({
           symbol: reqSymbol,
           period: reqPeriod,
+          count: reqCount,
           candles: data.candles ?? [],
         });
         setApiError(null);
@@ -225,14 +276,14 @@ export function LivePaperTrading({
         if (!silent) setLoadingKline(false);
       }
     },
-    [selectedSymbol, period],
+    [selectedSymbol, period, spanCount],
   );
 
-  // Initial load + reload on symbol/period change
+  // Initial load + reload on symbol/period/span change
   useEffect(() => {
     void fetchAllQuotes();
     void fetchSelectedKline(false);
-  }, [selectedSymbol, period]);
+  }, [selectedSymbol, period, spanCount]);
 
   // 3-second real-time quote polling (+ 15s intraday kline refresh)
   useEffect(() => {
@@ -367,6 +418,7 @@ export function LivePaperTrading({
     if (
       klineState.symbol !== selectedSymbol ||
       klineState.period !== period ||
+      klineState.count !== spanCount ||
       klineState.candles.length === 0
     ) {
       return [];
@@ -388,7 +440,7 @@ export function LivePaperTrading({
       };
     }
     return copy;
-  }, [klineState, selectedSymbol, currentQuote, period]);
+  }, [klineState, selectedSymbol, currentQuote, period, spanCount]);
 
   // Convert paper trades for this symbol into CandlestickChart markers (daily view)
   const chartTradeMarkers = useMemo<TradeRecord[]>(() => {
@@ -528,8 +580,9 @@ export function LivePaperTrading({
     if (!currentQuote) return;
     setImportingDojo(true);
     try {
+      const blindCount = period === 'day' ? Math.min(500, Math.max(150, spanCount)) : 250;
       const res = await fetch(
-        `/api/market/kline?symbol=${encodeURIComponent(currentQuote.symbol)}&period=day&count=150`,
+        `/api/market/kline?symbol=${encodeURIComponent(currentQuote.symbol)}&period=day&count=${blindCount}`,
       );
       const data = (await res.json()) as { candles?: LiveCandle[] };
       if (!data.candles || data.candles.length < 65) {
@@ -1096,9 +1149,9 @@ export function LivePaperTrading({
                 </div>
               )}
 
-              {/* Period & Indicator Bar */}
+              {/* Period, Historical Span & Indicator Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {(
                     [
                       { id: 'm5', label: '5分' },
@@ -1106,13 +1159,17 @@ export function LivePaperTrading({
                       { id: 'm60', label: '60分' },
                       { id: 'day', label: '日K' },
                       { id: 'week', label: '周K' },
+                      { id: 'month', label: '月K' },
                     ] as { id: KlinePeriod; label: string }[]
                   ).map((p) => (
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setPeriod(p.id)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition ${
+                      onClick={() => {
+                        setPeriod(p.id);
+                        setSpanCount(getDefaultSpanCount(p.id));
+                      }}
+                      className={`px-2 py-1 rounded-md text-xs font-medium transition ${
                         period === p.id
                           ? 'bg-sky-600 text-white'
                           : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
@@ -1121,9 +1178,33 @@ export function LivePaperTrading({
                       {p.label}
                     </button>
                   ))}
+
+                  <span className="text-slate-700 mx-0.5">|</span>
+
+                  {/* Selectable Time Span */}
+                  {SPAN_OPTIONS_BY_PERIOD[period].map((opt) => (
+                    <button
+                      key={opt.count}
+                      type="button"
+                      onClick={() => setSpanCount(opt.count)}
+                      className={`px-2 py-1 rounded-md text-[0.7rem] font-medium transition ${
+                        spanCount === opt.count
+                          ? 'bg-sky-500/20 border border-sky-500/70 text-sky-300'
+                          : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="flex items-center gap-1.5 text-[0.7rem]">
+                  {displayCandles.length > 0 && (
+                    <span className="text-[0.65rem] font-mono text-slate-500 hidden xl:inline">
+                      {displayCandles.length}根 ({displayCandles[0].label.slice(0, 10)}~
+                      {displayCandles[displayCandles.length - 1].label.slice(0, 10)})
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowMA((v) => !v)}
@@ -1171,6 +1252,7 @@ export function LivePaperTrading({
                   palette={palette}
                   fontSizePx={fontSizePx}
                   isIntraday={period === 'm5' || period === 'm15' || period === 'm60'}
+                  priceDecimals={priceDecimals}
                 />
               )}
             </div>

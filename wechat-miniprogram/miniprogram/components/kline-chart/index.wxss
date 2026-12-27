@@ -1,0 +1,126 @@
+.kline-wrap {
+  width: 100%;
+  background-color: var(--bg-inset);
+  border: 1rpx solid var(--border-color);
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.kline-topbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 16rpx 6rpx;
+  gap: 8rpx;
+}
+
+.kline-legend {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  font-size: 20rpx;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.legend-date {
+  color: var(--text-muted);
+}
+
+.kline-tools {
+  display: flex;
+  flex-direction: row;
+  gap: 8rpx;
+  flex-shrink: 0;
+}
+
+.tool-btn {
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  background-color: var(--bg-card);
+  border: 1rpx solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.tool-btn-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ma-strip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  padding: 0 16rpx 8rpx;
+  font-size: 20rpx;
+}
+
+.ma5 { color: #f59e0b; }
+.ma20 { color: #38bdf8; }
+.ma60 { color: #c084fc; }
+.vol-label { color: var(--text-muted); }
+
+.canvas-box {
+  position: relative;
+  width: 100%;
+  height: 520rpx;
+}
+
+.kline-canvas {
+  width: 100%;
+  height: 520rpx;
+  display: block;
+}
+
+.tooltip-card {
+  position: absolute;
+  z-index: 10;
+  width: 164px;
+  background-color: rgba(2, 6, 23, 0.92);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #f1f5f9;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.tt-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+
+.tt-date {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.tt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 6px;
+}
+
+.tt-k {
+  color: #e2e8f0;
+}
+
+.tt-ma {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  border-top: 1px solid #1e293b;
+  margin-top: 4px;
+  padding-top: 4px;
+  font-size: 10px;
+}

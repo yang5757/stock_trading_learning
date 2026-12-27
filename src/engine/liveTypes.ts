@@ -40,7 +40,7 @@ export interface SearchItem {
   category: string;
 }
 
-export type KlinePeriod = 'm5' | 'm15' | 'm60' | 'day' | 'week';
+export type KlinePeriod = 'm5' | 'm15' | 'm60' | 'day' | 'week' | 'month';
 
 export interface LiveCandle {
   time: string | number;

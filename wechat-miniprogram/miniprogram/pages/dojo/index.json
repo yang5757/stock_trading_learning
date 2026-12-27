@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "StockDojo · 盲测训练室",
+  "usingComponents": {
+    "kline-chart": "/components/kline-chart/index"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "StockDojo · 实盘仿真大厅",
+  "usingComponents": {
+    "kline-chart": "/components/kline-chart/index"
+  }
+}

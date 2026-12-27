@@ -1,0 +1,11 @@
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10rpx;
+  margin-bottom: 16rpx;
+}
+
+.slider-item {
+  margin-bottom: 12rpx;
+  font-size: 24rpx;
+}

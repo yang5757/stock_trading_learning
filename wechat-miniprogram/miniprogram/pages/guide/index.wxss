@@ -1,0 +1,72 @@
+.cfg-label {
+  font-size: 22rpx;
+  margin-bottom: 10rpx;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10rpx;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10rpx;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10rpx;
+}
+
+.opt-btn {
+  text-align: center;
+  padding: 14rpx 8rpx;
+  border-radius: 12rpx;
+  background-color: var(--bg-inset);
+  border: 1rpx solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 24rpx;
+}
+
+.opt-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.accent-row {
+  display: flex;
+  flex-direction: row;
+  gap: 20rpx;
+  padding: 4rpx 0;
+}
+
+.accent-dot {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 999rpx;
+  border: 4rpx solid transparent;
+}
+
+.accent-dot-active {
+  border-color: var(--text-primary);
+  transform: scale(1.1);
+}
+
+.cfg-input {
+  background-color: var(--bg-inset);
+  border: 1rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 14rpx 16rpx;
+  font-size: 24rpx;
+  color: var(--text-primary);
+}
+
+.guide-text {
+  font-size: 24rpx;
+  line-height: 1.7;
+}

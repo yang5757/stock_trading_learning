@@ -1,0 +1,167 @@
+.scenario-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 16rpx;
+}
+
+.scenario-row {
+  display: flex;
+  flex-direction: row;
+  gap: 12rpx;
+  padding-bottom: 4rpx;
+}
+
+.hint-card {
+  padding: 18rpx 20rpx;
+}
+
+.sl-alert {
+  background-color: rgba(234, 88, 12, 0.16);
+  border-color: #ea580c;
+  color: #fed7aa;
+  padding: 16rpx 20rpx;
+}
+
+.playback-bar {
+  display: flex;
+  flex-direction: row;
+  gap: 10rpx;
+  margin-top: 16rpx;
+}
+
+.pb-main {
+  flex: 2;
+  padding: 16rpx 12rpx;
+  font-size: 26rpx;
+}
+
+.pb-btn {
+  flex: 1;
+  padding: 16rpx 8rpx;
+  font-size: 22rpx;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  font-size: 24rpx;
+}
+
+.kpi-lbl {
+  font-size: 20rpx;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.side-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10rpx;
+  background-color: var(--bg-inset);
+  padding: 6rpx;
+  border-radius: 14rpx;
+}
+
+.side-tab {
+  text-align: center;
+  padding: 14rpx;
+  border-radius: 10rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.side-buy {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.side-sell {
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.num-input {
+  background-color: var(--bg-inset);
+  border: 1rpx solid var(--border-color);
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
+  color: var(--text-primary);
+  font-size: 28rpx;
+}
+
+.ratio-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+
+.ratio-btn {
+  padding: 10rpx 6rpx;
+  font-size: 22rpx;
+}
+
+.sl-chip {
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background-color: var(--bg-card);
+  border: 1rpx solid var(--border-color);
+  color: #fb923c;
+  font-size: 20rpx;
+}
+
+.err-box {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background-color: rgba(225, 29, 72, 0.14);
+  border: 1rpx solid #e11d48;
+  color: #fda4af;
+  font-size: 22rpx;
+}
+
+.trade-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10rpx;
+  font-size: 24rpx;
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  background-color: rgba(2, 6, 23, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx;
+}
+
+.modal-box {
+  width: 100%;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.grade-badge {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #020617;
+  font-size: 46rpx;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.habit-item {
+  margin-bottom: 10rpx;
+}

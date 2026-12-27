@@ -1,0 +1,9 @@
+{
+  "desc": "StockDojo 个人模拟投资训练小程序",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

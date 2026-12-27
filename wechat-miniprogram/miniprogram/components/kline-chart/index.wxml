@@ -1,0 +1,66 @@
+<view class="kline-wrap">
+  <!-- Top Legend & Touch Controls -->
+  <view class="kline-topbar">
+    <view class="kline-legend mono" wx:if="{{activeInfo}}">
+      <text class="legend-date">{{activeInfo.label}}</text>
+      <text class="legend-item">开 {{activeInfo.open}}</text>
+      <text class="legend-item text-up">高 {{activeInfo.high}}</text>
+      <text class="legend-item text-down">低 {{activeInfo.low}}</text>
+      <text class="legend-item bold">收 {{activeInfo.close}}</text>
+      <text class="legend-item {{activeInfo.isUp ? 'text-up' : 'text-down'}}">{{activeInfo.chgPct}}</text>
+    </view>
+    <view class="kline-tools">
+      <view class="tool-btn {{inspectMode ? 'tool-btn-active' : ''}}" bindtap="toggleInspectMode">
+        {{inspectMode ? '查价中' : '查坐标'}}
+      </view>
+      <view class="tool-btn" bindtap="zoomOut">−</view>
+      <view class="tool-btn" bindtap="zoomIn">+</view>
+    </view>
+  </view>
+
+  <!-- MA readout strip -->
+  <view class="ma-strip mono" wx:if="{{showMA && activeInfo}}">
+    <text class="ma5" wx:if="{{activeInfo.ma5}}">MA5 {{activeInfo.ma5}}</text>
+    <text class="ma20" wx:if="{{activeInfo.ma20}}">MA20 {{activeInfo.ma20}}</text>
+    <text class="ma60" wx:if="{{activeInfo.ma60}}">MA60 {{activeInfo.ma60}}</text>
+    <text class="vol-label">量 {{activeInfo.vol}}</text>
+  </view>
+
+  <!-- Native Canvas 2D K-Line -->
+  <view class="canvas-box">
+    <canvas
+      id="klineCanvas"
+      type="2d"
+      class="kline-canvas"
+      disable-scroll="{{inspectMode}}"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindlongpress="onLongPress"
+    />
+
+    <!-- Floating Crosshair Coordinate Card -->
+    <view
+      class="tooltip-card mono"
+      wx:if="{{hoverCard}}"
+      style="left: {{hoverCard.left}}px; top: {{hoverCard.top}}px;"
+    >
+      <view class="tt-head">
+        <text class="tt-date">{{hoverCard.label}}</text>
+        <text class="{{hoverCard.isUp ? 'text-up' : 'text-down'}} bold">{{hoverCard.chgPct}}</text>
+      </view>
+      <view class="tt-grid">
+        <text class="tt-k">开 {{hoverCard.open}}</text>
+        <text class="tt-k">收 {{hoverCard.close}}</text>
+        <text class="tt-k text-up">高 {{hoverCard.high}}</text>
+        <text class="tt-k text-down">低 {{hoverCard.low}}</text>
+        <text class="tt-k">幅 {{hoverCard.amp}}</text>
+        <text class="tt-k">量 {{hoverCard.vol}}</text>
+      </view>
+      <view class="tt-ma" wx:if="{{showMA && (hoverCard.ma5 || hoverCard.ma20)}}">
+        <text class="ma5" wx:if="{{hoverCard.ma5}}">MA5 {{hoverCard.ma5}}</text>
+        <text class="ma20" wx:if="{{hoverCard.ma20}}">MA20 {{hoverCard.ma20}}</text>
+      </view>
+    </view>
+  </view>
+</view>

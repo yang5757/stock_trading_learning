@@ -1,0 +1,126 @@
+<view class="{{rootClass}}">
+  <!-- Appearance Settings Card -->
+  <view class="card">
+    <view class="row-between" style="margin-bottom:14rpx;">
+      <text class="bold text-primary" style="font-size:30rpx;">🎨 字体与主题外观</text>
+      <text class="text-accent" style="font-size:22rpx;" bindtap="resetAppearance">恢复默认</text>
+    </view>
+
+    <!-- Font Tier -->
+    <view class="cfg-label text-muted">整体字体大小</view>
+    <view class="grid-4">
+      <view
+        wx:for="{{fontTiers}}"
+        wx:key="id"
+        class="opt-btn {{appearance.fontTier === item.id ? 'opt-active' : ''}}"
+        data-tier="{{item.id}}"
+        bindtap="onSetFont"
+      >
+        {{item.label}}
+      </view>
+    </view>
+
+    <!-- Surface Theme -->
+    <view class="cfg-label text-muted" style="margin-top:18rpx;">界面主题底色</view>
+    <view class="grid-2">
+      <view
+        wx:for="{{surfaces}}"
+        wx:key="id"
+        class="opt-btn {{appearance.surface === item.id ? 'opt-active' : ''}}"
+        data-surface="{{item.id}}"
+        bindtap="onSetSurface"
+      >
+        {{item.label}}
+      </view>
+    </view>
+
+    <!-- Accent Color -->
+    <view class="cfg-label text-muted" style="margin-top:18rpx;">主题强调色</view>
+    <view class="accent-row">
+      <view
+        wx:for="{{accents}}"
+        wx:key="id"
+        class="accent-dot {{appearance.accent === item.id ? 'accent-dot-active' : ''}}"
+        style="background-color: {{item.hex}};"
+        data-accent="{{item.id}}"
+        bindtap="onSetAccent"
+      />
+    </view>
+
+    <!-- Red-Up / Green-Up -->
+    <view class="row-between inset-box" style="margin-top:18rpx;">
+      <text class="text-secondary" style="font-size:24rpx;">涨跌配色习惯</text>
+      <view class="pill pill-active" bindtap="toggleCnColors">
+        {{appearance.cnColors ? '红涨绿跌 (A股)' : '绿涨红跌 (国际)'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- Live Market Data Source Config -->
+  <view class="card">
+    <view class="bold text-primary" style="font-size:28rpx; margin-bottom:10rpx;">📡 实时行情数据源配置</view>
+    <view class="grid-3" style="margin-bottom:14rpx;">
+      <view class="opt-btn {{apiCfg.mode === 'direct' ? 'opt-active' : ''}}" data-mode="direct" bindtap="onSetApiMode">
+        手机直连 (免费)
+      </view>
+      <view class="opt-btn {{apiCfg.mode === 'local' ? 'opt-active' : ''}}" data-mode="local" bindtap="onSetApiMode">
+        本地代理
+      </view>
+      <view class="opt-btn {{apiCfg.mode === 'cloud' ? 'opt-active' : ''}}" data-mode="cloud" bindtap="onSetApiMode">
+        微信云函数
+      </view>
+    </view>
+
+    <view wx:if="{{apiCfg.mode === 'direct'}}">
+      <view class="text-down" style="font-size:22rpx; line-height:1.6;">
+        ✅ 推荐！无需电脑开机、无需花钱开云开发，体验版在手机右上角「··· → 打开调试」后，Wi-Fi 和 5G 下都能永久免费直连真实行情、五档盘口与 ETF 重仓股。
+      </view>
+    </view>
+
+    <view wx:elif="{{apiCfg.mode === 'local'}}">
+      <view class="cfg-label text-muted">本机/局域网代理地址</view>
+      <input class="cfg-input mono" value="{{apiCfg.localBaseUrl}}" bindinput="onLocalUrlInput" />
+      <view class="text-muted" style="font-size:20rpx; margin-top:6rpx;">
+        电脑启动 npm.cmd run dev -- --host，并放行 Windows 防火墙 5173 端口。
+      </view>
+    </view>
+
+    <view wx:else>
+      <view class="cfg-label text-muted">微信云开发环境 ID（免域名备案）</view>
+      <input class="cfg-input mono" placeholder="如 cloud1-xxxx" value="{{apiCfg.cloudEnvId}}" bindinput="onCloudEnvInput" />
+      <view class="text-muted" style="font-size:20rpx; margin-top:6rpx;">
+        上传 cloudfunctions/marketProxy 云函数后，关闭调试模式也能看实时行情。
+      </view>
+    </view>
+
+    <view class="btn-primary" style="margin-top:14rpx; padding:14rpx;" bindtap="saveApiConfig">保存数据源配置</view>
+  </view>
+
+  <!-- Beginner Cheat Sheet Cards -->
+  <view class="card">
+    <view class="bold text-accent" style="font-size:28rpx; margin-bottom:10rpx;">1. A股 vs 美股核心规则</view>
+    <view class="guide-text text-secondary">
+      <view>• A股主板：T+1 当日锁仓、±10% 涨跌停（创业板/科创板 ±20%）、100股整数倍买入。</view>
+      <view>• 税费：佣金双向万2.5（最低5元），卖出单边万5印花税（场内 ETF 免印花税）。</view>
+      <view>• 封涨停买不进、一字跌停卖不出，切忌单票满仓。</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="bold text-down" style="font-size:28rpx; margin-bottom:10rpx;">2. 仓位风控“2% 铁律”</view>
+    <view class="guide-text text-secondary">
+      <view>• 单笔最大亏损 ≤ 总资金 × 2%。</view>
+      <view>• 合理股数 = 最大亏损额 ÷ (买入价 − 止损价)。</view>
+      <view>• 永不在下跌趋势中盲目加仓摊平亏损。</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="bold text-warn" style="font-size:28rpx; margin-bottom:10rpx;">3. 看懂均线、量价与心理坑</view>
+    <view class="guide-text text-secondary">
+      <view>• MA20 是多空生命线：站稳向上偏多，有效跌破优先防守。</view>
+      <view>• 高位放巨量滞涨常是派发警报，此时应收紧止损。</view>
+      <view>• 警惕「处置效应」：不要赚一点就跑、亏大钱死扛，用移动止损让利润奔跑。</view>
+    </view>
+  </view>
+</view>

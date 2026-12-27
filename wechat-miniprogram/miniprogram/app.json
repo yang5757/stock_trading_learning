@@ -1,0 +1,49 @@
+{
+  "pages": [
+    "pages/dojo/index",
+    "pages/live/index",
+    "pages/lab/index",
+    "pages/guide/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#0f172a",
+    "navigationBarTitleText": "StockDojo 投资训练室",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#020617"
+  },
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#38bdf8",
+    "backgroundColor": "#0f172a",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/dojo/index",
+        "text": "盲测训练",
+        "iconPath": "images/tabs/dojo.png",
+        "selectedIconPath": "images/tabs/dojo-active.png"
+      },
+      {
+        "pagePath": "pages/live/index",
+        "text": "实盘仿真",
+        "iconPath": "images/tabs/live.png",
+        "selectedIconPath": "images/tabs/live-active.png"
+      },
+      {
+        "pagePath": "pages/lab/index",
+        "text": "复利实验",
+        "iconPath": "images/tabs/lab.png",
+        "selectedIconPath": "images/tabs/lab-active.png"
+      },
+      {
+        "pagePath": "pages/guide/index",
+        "text": "手册设置",
+        "iconPath": "images/tabs/guide.png",
+        "selectedIconPath": "images/tabs/guide-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

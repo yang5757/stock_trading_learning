@@ -1,0 +1,90 @@
+<view class="{{rootClass}}">
+  <!-- 1. DCA Compounding Simulator -->
+  <view class="card">
+    <view class="bold text-primary" style="font-size:30rpx;">🔥 复利与定投（DCA）计算器</view>
+    <view class="text-muted" style="font-size:22rpx; margin:6rpx 0 18rpx;">拖动滑块感受“时间 + 稳定定投”的复利威力</view>
+
+    <view class="kpi-row mono">
+      <view class="inset-box">
+        <text class="text-muted" style="font-size:20rpx;">期末总资产</text>
+        <view class="bold text-down" style="font-size:32rpx;">{{totalStr}}</view>
+      </view>
+      <view class="inset-box">
+        <text class="text-muted" style="font-size:20rpx;">累计投入</text>
+        <view class="bold text-primary" style="font-size:32rpx;">{{principalStr}}</view>
+      </view>
+      <view class="inset-box">
+        <text class="text-muted" style="font-size:20rpx;">纯复利收益</text>
+        <view class="bold text-accent" style="font-size:32rpx;">+{{profitStr}}</view>
+      </view>
+    </view>
+
+    <view class="slider-item">
+      <view class="row-between"><text class="text-secondary">初始本金</text><text class="mono text-accent">¥{{initial}}</text></view>
+      <slider min="0" max="500000" step="10000" value="{{initial}}" bindchanging="onInitial" bindchange="onInitial" activeColor="#38bdf8" />
+    </view>
+
+    <view class="slider-item">
+      <view class="row-between"><text class="text-secondary">每月定投</text><text class="mono text-accent">¥{{monthly}} / 月</text></view>
+      <slider min="500" max="20000" step="500" value="{{monthly}}" bindchanging="onMonthly" bindchange="onMonthly" activeColor="#38bdf8" />
+    </view>
+
+    <view class="slider-item">
+      <view class="row-between"><text class="text-secondary">预期年化收益</text><text class="mono text-down">{{annualRate}}%</text></view>
+      <slider min="2" max="18" step="1" value="{{annualRate}}" bindchanging="onRate" bindchange="onRate" activeColor="#10b981" />
+    </view>
+
+    <view class="slider-item">
+      <view class="row-between"><text class="text-secondary">坚持年限</text><text class="mono text-warn">{{years}} 年</text></view>
+      <slider min="3" max="30" step="1" value="{{years}}" bindchanging="onYears" bindchange="onYears" activeColor="#f59e0b" />
+    </view>
+  </view>
+
+  <!-- 2. Drawdown Asymmetry -->
+  <view class="card">
+    <view class="bold text-primary" style="font-size:30rpx;">🛡️ 回撤不对称性：为何绝不能大亏</view>
+    <view class="slider-item" style="margin-top:14rpx;">
+      <view class="row-between"><text class="text-secondary">假设账户亏损</text><text class="mono bold text-up">-{{drawdownPct}}%</text></view>
+      <slider min="5" max="85" step="5" value="{{drawdownPct}}" bindchanging="onDrawdown" bindchange="onDrawdown" activeColor="#ef4444" />
+    </view>
+    <view class="inset-box row-between">
+      <view>
+        <text class="text-muted" style="font-size:22rpx;">回本需要上涨</text>
+        <view class="mono bold text-warn" style="font-size:46rpx;">+{{recoveryNeeded}}%</view>
+      </view>
+      <view class="text-muted mono" style="font-size:20rpx; text-align:right; line-height:1.7;">
+        <view>亏 10% → 涨 11.1%</view>
+        <view>亏 30% → 涨 42.9%</view>
+        <view class="text-up">亏 50% → 涨 100%</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 3. Trading System Expectancy -->
+  <view class="card">
+    <view class="bold text-primary" style="font-size:30rpx;">📐 数学期望：胜率 vs 盈亏比</view>
+    <view class="text-muted" style="font-size:22rpx; margin-top:6rpx;">E = 胜率 × 盈亏比 − (1 − 胜率)</view>
+
+    <view class="slider-item" style="margin-top:12rpx;">
+      <view class="row-between"><text class="text-secondary">胜率</text><text class="mono text-accent">{{winRate}}%</text></view>
+      <slider min="20" max="85" step="5" value="{{winRate}}" bindchanging="onWinRate" bindchange="onWinRate" activeColor="#38bdf8" />
+    </view>
+
+    <view class="slider-item">
+      <view class="row-between"><text class="text-secondary">盈亏比</text><text class="mono text-warn">{{payoffStr}} : 1</text></view>
+      <slider min="4" max="40" step="1" value="{{payoff10}}" bindchanging="onPayoff" bindchange="onPayoff" activeColor="#f59e0b" />
+    </view>
+
+    <view class="inset-box row-between">
+      <view>
+        <text class="text-muted" style="font-size:22rpx;">每冒 1 元风险期望</text>
+        <view class="mono bold {{expectancy > 0 ? 'text-down' : 'text-up'}}" style="font-size:44rpx;">
+          {{expectancy >= 0 ? '+' : ''}}{{expectancy}} R
+        </view>
+      </view>
+      <view class="text-secondary" style="font-size:22rpx; max-width:340rpx; line-height:1.5;">
+        {{expectancy > 0.15 ? '正期望系统！坚持执行即可稳定复利。' : (expectancy >= 0 ? '微弱正期望，扣费后打平，需拉高盈亏比。' : '负期望系统！请立刻收紧止损或提高持盈耐心。')}}
+      </view>
+    </view>
+  </view>
+</view>
