@@ -76,7 +76,7 @@ export function ReviewModal({
               <div className="text-xs text-sky-400 font-medium flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5" /> 盲测揭晓 · 交易体检报告
               </div>
-              <h2 className="text-xl font-bold text-white mt-0.5">
+              <h2 className="text-xl font-bold text-slate-100 mt-0.5">
                 {scenario.title}
               </h2>
               <p className="text-xs text-slate-400 mt-1">
@@ -87,7 +87,7 @@ export function ReviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+            className="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
           </button>
@@ -143,7 +143,7 @@ export function ReviewModal({
                   : 'bg-slate-950/60 border-slate-800'
               }`}
             >
-              <div className="text-[11px] text-slate-400">{card.label}</div>
+              <div className="text-[0.7rem] text-slate-400">{card.label}</div>
               <div
                 className={`text-lg font-bold font-mono mt-1 ${
                   card.positive ? 'text-rose-400' : 'text-emerald-400'
@@ -151,7 +151,7 @@ export function ReviewModal({
               >
                 {card.val}
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">{card.sub}</div>
+              <div className="text-[0.7rem] text-slate-500 mt-0.5">{card.sub}</div>
             </div>
           ))}
         </div>

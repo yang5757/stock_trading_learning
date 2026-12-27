@@ -225,7 +225,7 @@ export function OrderPanel({
                   key={d}
                   type="button"
                   onClick={() => applyStopPct(d)}
-                  className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-orange-300"
+                  className="text-[0.7rem] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-orange-300"
                 >
                   -{(d * 100).toFixed(0)}%
                 </button>
@@ -234,7 +234,7 @@ export function OrderPanel({
                 <button
                   type="button"
                   onClick={() => setSlInput('')}
-                  className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400"
+                  className="text-[0.7rem] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400"
                 >
                   清除
                 </button>
@@ -252,7 +252,7 @@ export function OrderPanel({
           />
 
           {/* Pre-trade Risk Meter */}
-          <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] border-t border-slate-800/80">
+          <div className="grid grid-cols-2 gap-2 pt-1 text-[0.7rem] border-t border-slate-800/80">
             <div>
               <span className="text-slate-500 block">本笔投入 / 仓位</span>
               <span className="text-slate-200 font-mono">
@@ -289,21 +289,21 @@ export function OrderPanel({
             <button
               type="button"
               onClick={() => onUpdateStopLoss(round2(state.avgCost))}
-              className="flex-1 text-[11px] py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300"
+              className="flex-1 text-[0.7rem] py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300"
             >
               移至成本保本
             </button>
             <button
               type="button"
               onClick={() => onUpdateStopLoss(round2(price * 0.94))}
-              className="flex-1 text-[11px] py-1 rounded bg-slate-800 hover:bg-slate-700 text-orange-300"
+              className="flex-1 text-[0.7rem] py-1 rounded bg-slate-800 hover:bg-slate-700 text-orange-300"
             >
               跟踪现价 -6%
             </button>
             <button
               type="button"
               onClick={() => onUpdateStopLoss(null)}
-              className="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400"
+              className="text-[0.7rem] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400"
             >
               取消
             </button>

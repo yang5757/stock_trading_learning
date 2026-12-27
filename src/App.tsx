@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Pause,
   Play,
+  Radio,
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
@@ -36,13 +37,37 @@ import { OrderPanel } from './components/OrderPanel';
 import { ReviewModal } from './components/ReviewModal';
 import { DcaMathLab } from './components/DcaMathLab';
 import { FieldGuide } from './components/FieldGuide';
+import { LivePaperTrading } from './components/LivePaperTrading';
+import { AppearanceControl } from './components/AppearanceControl';
+import type { LiveCandle, LiveQuote } from './engine/liveTypes';
+import {
+  applyAppearanceToDocument,
+  getChartPalette,
+  loadAppearance,
+  saveAppearance,
+  type AppearanceSettings,
+} from './theme/appearance';
 
-type MainTab = 'dojo' | 'lab' | 'guide';
+type MainTab = 'dojo' | 'live' | 'lab' | 'guide';
 
 export function App() {
+  const [appearance, setAppearance] = useState<AppearanceSettings>(() => {
+    const loaded = loadAppearance();
+    applyAppearanceToDocument(loaded);
+    return loaded;
+  });
+
+  useEffect(() => {
+    applyAppearanceToDocument(appearance);
+    saveAppearance(appearance);
+  }, [appearance]);
+
+  const chartPalette = useMemo(() => getChartPalette(appearance), [appearance]);
+
   const [activeTab, setActiveTab] = useState<MainTab>('dojo');
+  const [scenarios, setScenarios] = useState<Scenario[]>(() => SCENARIOS);
   const [scenarioIdx, setScenarioIdx] = useState(0);
-  const scenario: Scenario = SCENARIOS[scenarioIdx];
+  const scenario: Scenario = scenarios[scenarioIdx] ?? scenarios[0];
   const rules = useMemo(() => getMarketRules(scenario.marketRule), [scenario.marketRule]);
 
   const compSeries = useMemo(
@@ -83,8 +108,10 @@ export function App() {
 
   // Reset state whenever scenario changes
   const resetScenario = useCallback(
-    (targetIdx: number) => {
-      const target = SCENARIOS[targetIdx];
+    (targetIdx: number, listOverride?: Scenario[]) => {
+      const list = listOverride ?? scenarios;
+      const target = list[targetIdx];
+      if (!target) return;
       const targetRules = getMarketRules(target.marketRule);
       const targetComp = precomputeComparisonSeries(
         target.candles,
@@ -107,7 +134,61 @@ export function App() {
       setErrorMsg(null);
       setShowReview(false);
     },
-    [],
+    [scenarios],
+  );
+
+  const handleImportRealStockToDojo = useCallback(
+    (quote: LiveQuote, dailyCandles: LiveCandle[]) => {
+      const cleanCandles = dailyCandles
+        .filter((c) => typeof c.time === 'string')
+        .map((c) => ({
+          time: String(c.time),
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          volume: Math.max(1, c.volume),
+        }));
+      if (cleanCandles.length < 65) return;
+
+      const warmUpBars = Math.min(35, Math.floor(cleanCandles.length * 0.3));
+      const startDate = cleanCandles[warmUpBars].time;
+      const endDate = cleanCandles[cleanCandles.length - 1].time;
+      const customScenario: Scenario = {
+        id: `real-${quote.symbol}-${Date.now()}`,
+        codeAlias: `真实历史盲测 · ${quote.market === 'CN_A' ? 'A股' : quote.market}`,
+        realNameReveal: `真实股票揭晓：${quote.name} (${quote.code}) · 真实区间 ${startDate} ~ ${endDate}`,
+        title: `真实盲测：${quote.name}`,
+        subtitle: `真实历史日K线 (${cleanCandles.length - warmUpBars} 交易日)`,
+        difficulty: '实战',
+        marketRule: quote.market === 'CN_A' ? 'CN_A' : 'US_ETF',
+        tag: '真实行情',
+        initialCash: 100000,
+        warmUpBars,
+        learningObjectives: [
+          '在真实股票历史日K线上检验你的趋势识别、仓位控制与止损纪律',
+          '对比自己的手动操作与“一直持有 / 无脑定投 / MA5-20均线”的真实差距',
+        ],
+        hints: [
+          {
+            offsetBar: 0,
+            title: '真实历史行情已载入',
+            content:
+              '这组 K 线与成交量 100% 来自真实市场历史前复权数据。按空格键逐日推进，打完后揭晓完整复盘对比！',
+            type: 'lesson',
+          },
+        ],
+        revealSummary: `你刚刚完成了 ${quote.name} (${quote.code}) 从 ${startDate} 至 ${endDate} 的真实前复权日K线盲测。复盘看看在真实波动中，你的止损和持盈是否经受住了考验。`,
+        candles: cleanCandles,
+      };
+
+      const baseScenarios = scenarios.filter((s) => !s.id.startsWith('real-'));
+      const nextList = [...baseScenarios, customScenario];
+      setScenarios(nextList);
+      resetScenario(nextList.length - 1, nextList);
+      setActiveTab('dojo');
+    },
+    [scenarios, resetScenario],
   );
 
   const stepOneDay = useCallback(() => {
@@ -278,13 +359,13 @@ export function App() {
               <Activity className="w-5 h-5 text-white" />
             </div>
             <div>
-              <div className="font-bold text-sm tracking-tight text-white flex items-center gap-2">
+              <div className="font-bold text-sm tracking-tight text-slate-100 flex items-center gap-2">
                 StockDojo
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                <span className="text-[0.65rem] font-medium px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
                   模拟投资训练室
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[0.7rem] text-slate-400">
                 无未来函数历史盲测 · 风控习惯训练 · 边练边学
               </div>
             </div>
@@ -294,6 +375,7 @@ export function App() {
           <nav className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
             {[
               { id: 'dojo' as const, label: '模拟交易训练室', icon: GraduationCap },
+              { id: 'live' as const, label: '实盘仿真大厅', icon: Radio },
               { id: 'lab' as const, label: '复利与风控实验室', icon: Calculator },
               { id: 'guide' as const, label: '新手速查手册', icon: BookOpen },
             ].map((tab) => {
@@ -316,8 +398,12 @@ export function App() {
             })}
           </nav>
 
-          {/* Right Quick Toggle */}
+          {/* Right Quick Controls */}
           <div className="flex items-center gap-2">
+            <AppearanceControl
+              settings={appearance}
+              onChange={setAppearance}
+            />
             <button
               type="button"
               onClick={() => setCnColors((v) => !v)}
@@ -325,13 +411,21 @@ export function App() {
               title="切换涨跌配色"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
-              {cnColors ? '配色：红涨绿跌' : '配色：绿涨红跌'}
+              {cnColors ? '红涨绿跌' : '绿涨红跌'}
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
+      {activeTab === 'live' && (
+        <LivePaperTrading
+          cnColors={cnColors}
+          palette={chartPalette}
+          fontSizePx={appearance.fontSizePx}
+          onImportToBlindDojo={handleImportRealStockToDojo}
+        />
+      )}
       {activeTab === 'lab' && <DcaMathLab />}
       {activeTab === 'guide' && <FieldGuide />}
 
@@ -339,7 +433,7 @@ export function App() {
         <main className="max-w-[1440px] w-full mx-auto p-3 sm:p-4 space-y-3 flex-1">
           {/* Scenario Selector Ribbon */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-            {SCENARIOS.map((sc, idx) => {
+            {scenarios.map((sc, idx) => {
               const active = idx === scenarioIdx;
               const done = completedIds.includes(sc.id);
               return (
@@ -353,7 +447,7 @@ export function App() {
                       : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 text-[10px]">
+                  <div className="flex items-center justify-between gap-1 text-[0.65rem]">
                     <span
                       className={`px-1.5 py-0.5 rounded font-medium ${
                         sc.difficulty === '入门'
@@ -370,7 +464,7 @@ export function App() {
                   <div className="text-xs font-semibold text-slate-100 mt-1.5 line-clamp-1">
                     {sc.title}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                  <div className="text-[0.7rem] text-slate-400 mt-0.5 line-clamp-1">
                     {sc.subtitle}
                   </div>
                 </button>
@@ -399,7 +493,7 @@ export function App() {
                 </div>
               </div>
             )}
-            <div className="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-[11px] flex items-center justify-between text-slate-300">
+            <div className="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2.5 text-[0.7rem] flex items-center justify-between text-slate-300">
               <span>{rules.label}</span>
               <span className="font-mono text-sky-400">
                 进度 {currentDayNum}/{playableTotal} 日
@@ -449,7 +543,7 @@ export function App() {
                 {/* Market HUD Header */}
                 <div className="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-bold text-sm text-white">
+                    <span className="font-bold text-sm text-slate-100">
                       {scenario.codeAlias}
                     </span>
                     <span
@@ -475,16 +569,16 @@ export function App() {
                       {dailyChangePct.toFixed(2)}%
                     </span>
                     {limitUpSealed && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white">
+                      <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded bg-rose-600 text-white">
                         涨停板 (不可买入)
                       </span>
                     )}
                     {limitDownSealed && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">
+                      <span className="text-[0.7rem] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">
                         跌停板 (不可卖出)
                       </span>
                     )}
-                    <span className="text-[11px] text-slate-400 hidden sm:inline font-mono">
+                    <span className="text-[0.7rem] text-slate-400 hidden sm:inline font-mono">
                       开 {currentCandle.open.toFixed(2)} · 高 {currentCandle.high.toFixed(2)} · 低{' '}
                       {currentCandle.low.toFixed(2)}
                       {limits.limitUp !== null && limits.limitDown !== null && (
@@ -494,7 +588,7 @@ export function App() {
                   </div>
 
                   {/* Indicator switches */}
-                  <div className="flex items-center gap-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 text-[0.7rem]">
                     <button
                       type="button"
                       onClick={() => setShowMA((v) => !v)}
@@ -532,6 +626,8 @@ export function App() {
                     showBoll={showBoll}
                     cnColors={cnColors}
                     currencySymbol={rules.currencySymbol}
+                    palette={chartPalette}
+                    fontSizePx={appearance.fontSizePx}
                   />
                 </div>
 
@@ -615,6 +711,7 @@ export function App() {
                 initialCash={portfolio.initialCash}
                 showMA={showMaStrategy}
                 onToggleMA={() => setShowMaStrategy((v) => !v)}
+                palette={chartPalette}
               />
             </div>
 
@@ -625,7 +722,7 @@ export function App() {
                 <div className="flex items-baseline justify-between">
                   <div>
                     <div className="text-xs text-slate-400">总资产净值</div>
-                    <div className="text-2xl font-black font-mono text-white mt-0.5">
+                    <div className="text-2xl font-black font-mono text-slate-100 mt-0.5">
                       {rules.currencySymbol}
                       {totalEquity.toLocaleString(undefined, {
                         minimumFractionDigits: 2,
@@ -648,7 +745,7 @@ export function App() {
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs">
                   <div className="bg-slate-950/70 rounded-lg p-2">
-                    <div className="text-slate-500 text-[11px]">可用现金</div>
+                    <div className="text-slate-500 text-[0.7rem]">可用现金</div>
                     <div className="font-mono font-semibold text-slate-200 mt-0.5">
                       {rules.currencySymbol}
                       {portfolio.cash.toLocaleString(undefined, {
@@ -657,18 +754,18 @@ export function App() {
                     </div>
                   </div>
                   <div className="bg-slate-950/70 rounded-lg p-2">
-                    <div className="text-slate-500 text-[11px]">持仓 / 成本</div>
+                    <div className="text-slate-500 text-[0.7rem]">持仓 / 成本</div>
                     <div className="font-mono font-semibold text-slate-200 mt-0.5">
                       {portfolio.shares} 股
                       {portfolio.shares > 0 && (
-                        <span className="text-slate-400 text-[10px] ml-1">
+                        <span className="text-slate-400 text-[0.65rem] ml-1">
                           @{portfolio.avgCost.toFixed(2)}
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="bg-slate-950/70 rounded-lg p-2">
-                    <div className="text-slate-500 text-[11px]">持仓浮盈</div>
+                    <div className="text-slate-500 text-[0.7rem]">持仓浮盈</div>
                     <div
                       className={`font-mono font-semibold mt-0.5 ${
                         unrealizedPnl >= 0 ? upText : downText
@@ -680,7 +777,7 @@ export function App() {
                     </div>
                   </div>
                   <div className="bg-slate-950/70 rounded-lg p-2">
-                    <div className="text-slate-500 text-[11px]">当前回撤</div>
+                    <div className="text-slate-500 text-[0.7rem]">当前回撤</div>
                     <div className="font-mono font-semibold text-amber-300 mt-0.5">
                       {latestDrawdown.toFixed(2)}%
                     </div>
@@ -705,14 +802,14 @@ export function App() {
                   <span className="font-semibold text-slate-200">
                     成交明细 ({portfolio.trades.length})
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[0.7rem] text-slate-500">
                     按空格键 Space 快速下一日
                   </span>
                 </div>
                 {portfolio.trades.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-slate-500 px-4">
                     <p>暂无成交记录。</p>
-                    <p className="mt-1 text-[11px]">
+                    <p className="mt-1 text-[0.7rem]">
                       先观察左侧 K 线与 MA20 位置，决定买入或按「下一交易日」空仓等待。
                     </p>
                   </div>
@@ -721,12 +818,12 @@ export function App() {
                     {[...portfolio.trades].reverse().map((t) => (
                       <div
                         key={t.id}
-                        className="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2.5 py-2 text-[11px] flex items-center justify-between gap-2"
+                        className="bg-slate-950/80 border border-slate-800/80 rounded-lg px-2.5 py-2 text-[0.7rem] flex items-center justify-between gap-2"
                       >
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`font-bold px-1.5 py-0.5 rounded text-[10px] ${
+                              className={`font-bold px-1.5 py-0.5 rounded text-[0.65rem] ${
                                 t.side === 'BUY'
                                   ? 'bg-sky-500/20 text-sky-300'
                                   : t.isStopLossAuto
@@ -745,7 +842,7 @@ export function App() {
                               {t.price.toFixed(2)}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
+                          <div className="text-[0.65rem] text-slate-500 mt-0.5">
                             第 {t.barIndex - scenario.warmUpBars + 1} 日 · 费用{' '}
                             {rules.currencySymbol}
                             {t.fees.totalFee.toFixed(1)}
@@ -761,7 +858,7 @@ export function App() {
                               {t.realizedPnl >= 0 ? '+' : ''}
                               {rules.currencySymbol}
                               {t.realizedPnl.toFixed(0)}
-                              <div className="text-[10px]">
+                              <div className="text-[0.65rem]">
                                 ({t.realizedPnlPct !== null && t.realizedPnlPct >= 0 ? '+' : ''}
                                 {t.realizedPnlPct}%)
                               </div>
@@ -789,7 +886,7 @@ export function App() {
           scenario={scenario}
           report={reviewReport}
           rules={rules}
-          hasNextScenario={scenarioIdx < SCENARIOS.length - 1}
+          hasNextScenario={scenarioIdx < scenarios.length - 1}
           onClose={() => setShowReview(false)}
           onReplay={() => resetScenario(scenarioIdx)}
           onNextScenario={() => resetScenario(scenarioIdx + 1)}

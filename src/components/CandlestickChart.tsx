@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ColorType,
   CrosshairMode,
@@ -11,10 +11,21 @@ import {
   type Time,
 } from 'lightweight-charts';
 import { calcBollinger, calcSMA } from '../engine/indicators';
-import type { Candle, TradeRecord } from '../engine/types';
+import type { TradeRecord } from '../engine/types';
+import type { ChartPalette } from '../theme/appearance';
+
+export interface ChartCandleInput {
+  time: string | number;
+  label?: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
 
 interface CandlestickChartProps {
-  candles: Candle[];
+  candles: ChartCandleInput[];
   trades: TradeRecord[];
   avgCost: number;
   shares: number;
@@ -23,6 +34,37 @@ interface CandlestickChartProps {
   showBoll: boolean;
   cnColors: boolean; // true = 红涨绿跌 (A股习惯), false = 绿涨红跌 (国际习惯)
   currencySymbol: string;
+  palette: ChartPalette;
+  fontSizePx: number;
+  isIntraday?: boolean;
+}
+
+interface BarSnapshot {
+  index: number;
+  candle: ChartCandleInput;
+  displayTime: string;
+  prevClose: number | null;
+  ma5?: number;
+  ma20?: number;
+  ma60?: number;
+  bollUpper?: number;
+  bollMiddle?: number;
+  bollLower?: number;
+  trades: TradeRecord[];
+}
+
+interface HoverState {
+  x: number;
+  y: number;
+  containerW: number;
+  containerH: number;
+  snapshot: BarSnapshot;
+}
+
+function formatVolume(vol: number): string {
+  if (vol >= 1e8) return `${(vol / 1e8).toFixed(2)}亿`;
+  if (vol >= 1e4) return `${(vol / 1e4).toFixed(1)}万`;
+  return String(Math.round(vol));
 }
 
 export function CandlestickChart({
@@ -35,6 +77,9 @@ export function CandlestickChart({
   showBoll,
   cnColors,
   currencySymbol,
+  palette,
+  fontSizePx,
+  isIntraday = false,
 }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -48,8 +93,62 @@ export function CandlestickChart({
   const costLineRef = useRef<IPriceLine | null>(null);
   const slLineRef = useRef<IPriceLine | null>(null);
 
+  // Precompute indicators & bar lookup table synchronously so frame 1 and crosshair hover are always in sync
+  const { ma5Data, ma20Data, ma60Data, bollData, barLookup } = useMemo(() => {
+    const asCandles = candles.map((c) => ({ ...c, time: String(c.time) }));
+    const ma5 = calcSMA(asCandles, 5);
+    const ma20 = calcSMA(asCandles, 20);
+    const ma60 = calcSMA(asCandles, 60);
+    const boll = calcBollinger(asCandles, 20, 2);
+
+    const ma5Map = new Map(ma5.map((p) => [p.time, p.value]));
+    const ma20Map = new Map(ma20.map((p) => [p.time, p.value]));
+    const ma60Map = new Map(ma60.map((p) => [p.time, p.value]));
+    const bollMap = new Map(boll.map((p) => [p.time, p]));
+    const tradesByTime = new Map<string, TradeRecord[]>();
+    for (const t of trades) {
+      const list = tradesByTime.get(t.time) ?? [];
+      list.push(t);
+      tradesByTime.set(t.time, list);
+    }
+
+    const lookup = new Map<string, BarSnapshot>();
+    for (let i = 0; i < candles.length; i++) {
+      const c = candles[i];
+      const key = String(c.time);
+      const b = bollMap.get(key);
+      lookup.set(key, {
+        index: i,
+        candle: c,
+        displayTime: c.label ?? key,
+        prevClose: i > 0 ? candles[i - 1].close : null,
+        ma5: ma5Map.get(key),
+        ma20: ma20Map.get(key),
+        ma60: ma60Map.get(key),
+        bollUpper: b?.upper,
+        bollMiddle: b?.middle,
+        bollLower: b?.lower,
+        trades: tradesByTime.get(key) ?? [],
+      });
+    }
+    return {
+      ma5Data: ma5,
+      ma20Data: ma20,
+      ma60Data: ma60,
+      bollData: boll,
+      barLookup: lookup,
+    };
+  }, [candles, trades]);
+
+  // Lookup map kept in a ref so the crosshair handler always reads fresh bar/indicator data without remounting
+  const barLookupRef = useRef<Map<string, BarSnapshot>>(barLookup);
+  barLookupRef.current = barLookup;
+  const [hover, setHover] = useState<HoverState | null>(null);
+
   const upColor = cnColors ? '#ef4444' : '#22c55e';
   const downColor = cnColors ? '#22c55e' : '#ef4444';
+  const upTextClass = cnColors ? 'text-rose-400' : 'text-emerald-400';
+  const downTextClass = cnColors ? 'text-emerald-400' : 'text-rose-400';
 
   // Mount chart once
   useEffect(() => {
@@ -68,12 +167,20 @@ export function CandlestickChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#475569', labelBackgroundColor: '#334155' },
-        horzLine: { color: '#475569', labelBackgroundColor: '#334155' },
+        vertLine: {
+          color: '#64748b',
+          labelBackgroundColor: '#1e293b',
+          style: LineStyle.Dashed,
+        },
+        horzLine: {
+          color: '#64748b',
+          labelBackgroundColor: '#1e293b',
+          style: LineStyle.Dashed,
+        },
       },
       rightPriceScale: {
         borderColor: '#1e293b',
-        scaleMargins: { top: 0.08, bottom: 0.24 },
+        scaleMargins: { top: 0.1, bottom: 0.24 },
       },
       timeScale: {
         borderColor: '#1e293b',
@@ -143,6 +250,42 @@ export function CandlestickChart({
     bollUpRef.current = bollUp;
     bollLowRef.current = bollLow;
 
+    // Crosshair hover subscription for live K-line coordinate tooltip
+    chart.subscribeCrosshairMove((param) => {
+      if (
+        !param.point ||
+        !param.time ||
+        param.point.x < 0 ||
+        param.point.y < 0 ||
+        param.point.x > el.clientWidth ||
+        param.point.y > el.clientHeight
+      ) {
+        setHover(null);
+        return;
+      }
+
+      const key =
+        typeof param.time === 'string'
+          ? param.time
+          : typeof param.time === 'object' && 'year' in param.time
+            ? `${param.time.year}-${String(param.time.month).padStart(2, '0')}-${String(param.time.day).padStart(2, '0')}`
+            : String(param.time);
+
+      const snapshot = barLookupRef.current.get(key);
+      if (!snapshot) {
+        setHover(null);
+        return;
+      }
+
+      setHover({
+        x: param.point.x,
+        y: param.point.y,
+        containerW: el.clientWidth,
+        containerH: el.clientHeight,
+        snapshot,
+      });
+    });
+
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
@@ -159,6 +302,39 @@ export function CandlestickChart({
       chartRef.current = null;
     };
   }, []);
+
+  // Update chart layout colors & axis font size dynamically when theme or font size changes
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: palette.background },
+        textColor: palette.text,
+        fontSize: Math.max(10, Math.round(fontSizePx * 0.72)),
+      },
+      grid: {
+        vertLines: { color: palette.grid },
+        horzLines: { color: palette.grid },
+      },
+      crosshair: {
+        vertLine: {
+          color: palette.crosshair,
+          labelBackgroundColor: palette.crosshairLabelBg,
+        },
+        horzLine: {
+          color: palette.crosshair,
+          labelBackgroundColor: palette.crosshairLabelBg,
+        },
+      },
+      rightPriceScale: { borderColor: palette.border },
+      timeScale: {
+        borderColor: palette.border,
+        timeVisible: isIntraday,
+        secondsVisible: false,
+      },
+    });
+  }, [palette, fontSizePx, isIntraday]);
 
   // Update color convention when toggled
   useEffect(() => {
@@ -202,15 +378,21 @@ export function CandlestickChart({
       })),
     );
 
+    const toChartTime = (raw: string | number): Time => {
+      if (typeof raw === 'number') return raw as Time;
+      if (/^\d+$/.test(raw)) return Number(raw) as Time;
+      return raw as Time;
+    };
+
     if (showMA) {
       ma5Ref.current?.setData(
-        calcSMA(candles, 5).map((p) => ({ time: p.time as Time, value: p.value })),
+        ma5Data.map((p) => ({ time: toChartTime(p.time), value: p.value })),
       );
       ma20Ref.current?.setData(
-        calcSMA(candles, 20).map((p) => ({ time: p.time as Time, value: p.value })),
+        ma20Data.map((p) => ({ time: toChartTime(p.time), value: p.value })),
       );
       ma60Ref.current?.setData(
-        calcSMA(candles, 60).map((p) => ({ time: p.time as Time, value: p.value })),
+        ma60Data.map((p) => ({ time: toChartTime(p.time), value: p.value })),
       );
     } else {
       ma5Ref.current?.setData([]);
@@ -219,12 +401,11 @@ export function CandlestickChart({
     }
 
     if (showBoll) {
-      const boll = calcBollinger(candles, 20, 2);
       bollUpRef.current?.setData(
-        boll.map((p) => ({ time: p.time as Time, value: p.upper })),
+        bollData.map((p) => ({ time: toChartTime(p.time), value: p.upper })),
       );
       bollLowRef.current?.setData(
-        boll.map((p) => ({ time: p.time as Time, value: p.lower })),
+        bollData.map((p) => ({ time: toChartTime(p.time), value: p.lower })),
       );
     } else {
       bollUpRef.current?.setData([]);
@@ -232,11 +413,11 @@ export function CandlestickChart({
     }
 
     // Trade markers
-    const visibleTimes = new Set(candles.map((c) => c.time));
+    const visibleTimes = new Set(candles.map((c) => String(c.time)));
     const markers: SeriesMarker<Time>[] = trades
       .filter((t) => visibleTimes.has(t.time))
       .map((t) => ({
-        time: t.time as Time,
+        time: toChartTime(t.time),
         position: t.side === 'BUY' ? 'belowBar' : 'aboveBar',
         color:
           t.side === 'BUY'
@@ -279,7 +460,200 @@ export function CandlestickChart({
         title: `止损 ${currencySymbol}${stopLossPrice.toFixed(2)}`,
       });
     }
-  }, [candles, trades, avgCost, shares, stopLossPrice, showMA, showBoll, cnColors, currencySymbol]);
+  }, [candles, trades, ma5Data, ma20Data, ma60Data, bollData, avgCost, shares, stopLossPrice, showMA, showBoll, cnColors, currencySymbol]);
 
-  return <div ref={containerRef} className="w-full h-full min-h-[340px]" />;
+  // Top-left live indicator bar (shows hovered bar or latest bar)
+  const latestCandle = candles[candles.length - 1];
+  const activeSnap =
+    hover?.snapshot ??
+    (latestCandle ? barLookup.get(String(latestCandle.time)) ?? null : null);
+
+  // Floating tooltip position clamped cleanly inside the chart canvas
+  const tooltipWidth = 216;
+  const tooltipEstHeight = 205;
+  let tooltipLeft = 12;
+  let tooltipTop = 12;
+  if (hover) {
+    const placeLeft = hover.x + tooltipWidth + 24 > hover.containerW;
+    tooltipLeft = placeLeft
+      ? Math.max(8, hover.x - tooltipWidth - 16)
+      : hover.x + 16;
+    tooltipTop = Math.min(
+      Math.max(32, hover.y - 24),
+      Math.max(32, hover.containerH - tooltipEstHeight - 12),
+    );
+  }
+
+  const renderHoverTooltip = () => {
+    if (!hover) return null;
+    const { candle, prevClose, ma5, ma20, ma60, bollUpper, bollMiddle, bollLower, trades: barTrades } =
+      hover.snapshot;
+    const changeAmt = prevClose !== null ? candle.close - prevClose : candle.close - candle.open;
+    const changePct =
+      prevClose !== null && prevClose > 0
+        ? (changeAmt / prevClose) * 100
+        : candle.open > 0
+          ? ((candle.close - candle.open) / candle.open) * 100
+          : 0;
+    const amplitudePct =
+      prevClose !== null && prevClose > 0
+        ? ((candle.high - candle.low) / prevClose) * 100
+        : ((candle.high - candle.low) / Math.max(0.01, candle.open)) * 100;
+    const isUp = changeAmt >= 0;
+    const colorCls = isUp ? upTextClass : downTextClass;
+
+    return (
+      <div
+        className="pointer-events-none absolute z-20 w-[14rem] rounded-xl border border-slate-700/90 bg-slate-950/92 backdrop-blur-md px-3 py-2.5 text-[0.72rem] shadow-2xl transition-[left,top] duration-75"
+        style={{ left: `${tooltipLeft}px`, top: `${tooltipTop}px` }}
+      >
+        {/* Date & Change */}
+        <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-1.5">
+          <span className="font-mono font-semibold text-slate-200">
+            {hover.snapshot.displayTime}
+          </span>
+          <span className={`font-mono font-bold ${colorCls}`}>
+            {changePct >= 0 ? '+' : ''}
+            {changePct.toFixed(2)}%
+          </span>
+        </div>
+
+        {/* OHLC Grid */}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono">
+          <div className="flex justify-between">
+            <span className="text-slate-500">开盘</span>
+            <span className="text-slate-200">
+              {currencySymbol}
+              {candle.open.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">收盘</span>
+            <span className={`font-semibold ${colorCls}`}>
+              {currencySymbol}
+              {candle.close.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">最高</span>
+            <span className={upTextClass}>
+              {currencySymbol}
+              {candle.high.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">最低</span>
+            <span className={downTextClass}>
+              {currencySymbol}
+              {candle.low.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">涨跌</span>
+            <span className={colorCls}>
+              {changeAmt >= 0 ? '+' : ''}
+              {changeAmt.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">振幅</span>
+            <span className="text-slate-300">{amplitudePct.toFixed(2)}%</span>
+          </div>
+        </div>
+
+        {/* Volume */}
+        <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 flex justify-between font-mono">
+          <span className="text-slate-500">成交量</span>
+          <span className="text-slate-200">{formatVolume(candle.volume)}</span>
+        </div>
+
+        {/* MA Values */}
+        {showMA && (ma5 !== undefined || ma20 !== undefined || ma60 !== undefined) && (
+          <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[0.65rem]">
+            {ma5 !== undefined && (
+              <span className="text-amber-400">MA5 {ma5.toFixed(2)}</span>
+            )}
+            {ma20 !== undefined && (
+              <span className="text-sky-400">MA20 {ma20.toFixed(2)}</span>
+            )}
+            {ma60 !== undefined && (
+              <span className="text-purple-400">MA60 {ma60.toFixed(2)}</span>
+            )}
+          </div>
+        )}
+
+        {/* Bollinger Values */}
+        {showBoll && bollUpper !== undefined && bollMiddle !== undefined && bollLower !== undefined && (
+          <div className="mt-1 pt-1 border-t border-slate-800/80 flex flex-wrap gap-x-2 gap-y-0.5 font-mono text-[0.65rem] text-slate-300">
+            <span>上 {bollUpper.toFixed(2)}</span>
+            <span>中 {bollMiddle.toFixed(2)}</span>
+            <span>下 {bollLower.toFixed(2)}</span>
+          </div>
+        )}
+
+        {/* Trade executions on this candle */}
+        {barTrades.length > 0 && (
+          <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 space-y-0.5">
+            {barTrades.map((t) => (
+              <div
+                key={t.id}
+                className={`text-[0.65rem] font-medium ${
+                  t.side === 'BUY'
+                    ? 'text-sky-300'
+                    : t.isStopLossAuto
+                      ? 'text-orange-300'
+                      : 'text-amber-300'
+                }`}
+              >
+                {t.side === 'BUY' ? '▲ 买入' : t.isStopLossAuto ? '▼ 自动止损' : '▼ 卖出'}{' '}
+                {t.shares}股 @ {currencySymbol}
+                {t.price.toFixed(2)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="relative w-full h-full min-h-[340px]">
+      {/* Compact top-left live OHLC & MA legend strip */}
+      {activeSnap && (
+        <div className="pointer-events-none absolute top-1.5 left-2.5 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.68rem] font-mono bg-slate-950/70 backdrop-blur-sm px-2 py-0.5 rounded border border-slate-800/70">
+          <span className="text-slate-400">{activeSnap.displayTime}</span>
+          <span className="text-slate-300">
+            开 {activeSnap.candle.open.toFixed(2)}
+          </span>
+          <span className={upTextClass}>
+            高 {activeSnap.candle.high.toFixed(2)}
+          </span>
+          <span className={downTextClass}>
+            低 {activeSnap.candle.low.toFixed(2)}
+          </span>
+          <span className="text-slate-100">
+            收 {activeSnap.candle.close.toFixed(2)}
+          </span>
+          <span className="text-slate-400">
+            量 {formatVolume(activeSnap.candle.volume)}
+          </span>
+          {showMA && activeSnap.ma5 !== undefined && (
+            <span className="text-amber-400">MA5:{activeSnap.ma5.toFixed(2)}</span>
+          )}
+          {showMA && activeSnap.ma20 !== undefined && (
+            <span className="text-sky-400">MA20:{activeSnap.ma20.toFixed(2)}</span>
+          )}
+          {showMA && activeSnap.ma60 !== undefined && (
+            <span className="text-purple-400">MA60:{activeSnap.ma60.toFixed(2)}</span>
+          )}
+        </div>
+      )}
+
+      {/* Floating Crosshair Coordinate Tooltip */}
+      {renderHoverTooltip()}
+
+      {/* Chart Canvas Container */}
+      <div ref={containerRef} className="w-full h-full min-h-[340px]" />
+    </div>
+  );
 }

@@ -1,10 +1,12 @@
 import type { EquityPoint } from '../engine/types';
+import type { ChartPalette } from '../theme/appearance';
 
 interface EquityChartProps {
   points: EquityPoint[];
   initialCash: number;
   showMA: boolean;
   onToggleMA: () => void;
+  palette: ChartPalette;
 }
 
 export function EquityChart({
@@ -12,6 +14,7 @@ export function EquityChart({
   initialCash,
   showMA,
   onToggleMA,
+  palette,
 }: EquityChartProps) {
   if (points.length === 0) return null;
 
@@ -72,7 +75,7 @@ export function EquityChart({
         <button
           type="button"
           onClick={onToggleMA}
-          className={`text-[11px] px-2 py-0.5 rounded border transition ${
+          className={`text-[0.7rem] px-2 py-0.5 rounded border transition ${
             showMA
               ? 'border-purple-500/60 bg-purple-500/15 text-purple-300'
               : 'border-slate-700 text-slate-400 hover:text-slate-200'
@@ -92,17 +95,17 @@ export function EquityChart({
           x2={width - padR}
           y1={baseY}
           y2={baseY}
-          stroke="#334155"
+          stroke={palette.border}
           strokeDasharray="3 3"
           strokeWidth={1}
         />
-        <text x={4} y={toY(maxVal) + 8} fill="#64748b" fontSize={10}>
+        <text x={4} y={toY(maxVal) + 8} fill={palette.text} fontSize={10}>
           {pct(maxVal)}
         </text>
-        <text x={4} y={baseY + 3} fill="#64748b" fontSize={10}>
+        <text x={4} y={baseY + 3} fill={palette.text} fontSize={10}>
           0%
         </text>
-        <text x={4} y={toY(minVal)} fill="#64748b" fontSize={10}>
+        <text x={4} y={toY(minVal)} fill={palette.text} fontSize={10}>
           {pct(minVal)}
         </text>
 
@@ -140,7 +143,7 @@ export function EquityChart({
         <path
           d={buildPath((p) => p.equity)}
           fill="none"
-          stroke="#38bdf8"
+          stroke={palette.accentLine}
           strokeWidth={2.4}
         />
 
@@ -149,17 +152,17 @@ export function EquityChart({
           cx={toX(points.length - 1)}
           cy={toY(last.equity)}
           r={3.5}
-          fill="#38bdf8"
+          fill={palette.accentLine}
         />
 
         {/* Bottom date labels */}
-        <text x={padL} y={height - 4} fill="#64748b" fontSize={10}>
+        <text x={padL} y={height - 4} fill={palette.text} fontSize={10}>
           第 1 天
         </text>
         <text
           x={width - padR}
           y={height - 4}
-          fill="#64748b"
+          fill={palette.text}
           fontSize={10}
           textAnchor="end"
         >

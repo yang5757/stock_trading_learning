@@ -4,7 +4,7 @@ export function FieldGuide() {
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
       <div className="bg-gradient-to-r from-sky-950/70 to-slate-900 border border-sky-800/50 rounded-2xl p-5">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2">
+        <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-sky-400" />
           新手投资与交易速查手册（零废话精华版）
         </h2>
@@ -21,7 +21,7 @@ export function FieldGuide() {
           </h3>
           <div className="text-xs text-slate-300 space-y-2 leading-relaxed">
             <div className="bg-slate-950 rounded-lg p-3 border border-slate-800">
-              <div className="font-semibold text-white mb-1">A股主板</div>
+              <div className="font-semibold text-slate-100 mb-1">A股主板</div>
               <ul className="list-disc pl-4 space-y-1 text-slate-400">
                 <li><strong>T+1 制度</strong>：今天买的股票，最早明天才能卖（防止日内冲动，但也带来隔夜跳空风险）。</li>
                 <li><strong>涨跌停板</strong>：主板 ±10%，创业板/科创板 ±20%。封涨停买不进，一字跌停卖不出。</li>
@@ -30,7 +30,7 @@ export function FieldGuide() {
               </ul>
             </div>
             <div className="bg-slate-950 rounded-lg p-3 border border-slate-800">
-              <div className="font-semibold text-white mb-1">美股 / 宽基 ETF</div>
+              <div className="font-semibold text-slate-100 mb-1">美股 / 宽基 ETF</div>
               <ul className="list-disc pl-4 space-y-1 text-slate-400">
                 <li><strong>T+0 灵活买卖</strong>、1股起买、无涨跌停限制（单日波动可能极大）。</li>
                 <li>对普通上班族，定投宽基 ETF（如沪深300、中证A500、标普500、纳指100）能天然分散个股暴雷风险。</li>
@@ -48,7 +48,7 @@ export function FieldGuide() {
             <p>
               专业交易员下单前问的第一个问题不是“这票能赚多少”，而是<strong>“如果我看错了，最多亏多少钱？”</strong>
             </p>
-            <div className="bg-emerald-950/30 border border-emerald-800/50 rounded-lg p-3 font-mono text-[11px] text-emerald-200">
+            <div className="bg-emerald-950/30 border border-emerald-800/50 rounded-lg p-3 font-mono text-[0.72rem] text-emerald-200">
               单笔最大亏损 = 总资金 × 2%<br />
               合理股数 = 最大亏损额 ÷ (买入价 − 止损价)
             </div>
@@ -88,16 +88,16 @@ export function FieldGuide() {
           <div className="text-xs text-slate-300 space-y-2 leading-relaxed">
             <div className="grid grid-cols-3 gap-2">
               <div className="bg-slate-950 p-2 rounded-lg border border-slate-800">
-                <div className="font-bold text-white">PE 市盈率</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">按当前利润几年回本，须与同行业和历史分位比。</div>
+                <div className="font-bold text-slate-100">PE 市盈率</div>
+                <div className="text-[0.7rem] text-slate-400 mt-0.5">按当前利润几年回本，须与同行业和历史分位比。</div>
               </div>
               <div className="bg-slate-950 p-2 rounded-lg border border-slate-800">
-                <div className="font-bold text-white">ROE 净资产收益率</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">巴菲特最看重指标，长期 &gt;15% 代表赚钱机器。</div>
+                <div className="font-bold text-slate-100">ROE 净资产收益率</div>
+                <div className="text-[0.7rem] text-slate-400 mt-0.5">巴菲特最看重指标，长期 &gt;15% 代表赚钱机器。</div>
               </div>
               <div className="bg-slate-950 p-2 rounded-lg border border-slate-800">
-                <div className="font-bold text-white">自由现金流</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">利润可以美化，但真金白银的现金流很难造假。</div>
+                <div className="font-bold text-slate-100">自由现金流</div>
+                <div className="text-[0.7rem] text-slate-400 mt-0.5">利润可以美化，但真金白银的现金流很难造假。</div>
               </div>
             </div>
             <div className="bg-rose-950/30 border border-rose-800/50 rounded-lg p-3 text-rose-200">

@@ -82,7 +82,7 @@ export function DcaMathLab() {
       <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <Flame className="w-5 h-5 text-emerald-400" />
               复利与指数定投（DCA）可视化实验室
             </h2>
@@ -172,29 +172,29 @@ export function DcaMathLab() {
           <div className="lg:col-span-7 space-y-4">
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-                <div className="text-[11px] text-slate-400">期末总资产</div>
+                <div className="text-[0.7rem] text-slate-400">期末总资产</div>
                 <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
                   {fmtWan(finalPoint.total)}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[0.7rem] text-slate-500">
                   约为投入本金的 {multiple} 倍
                 </div>
               </div>
               <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-                <div className="text-[11px] text-slate-400">累计投入本金</div>
+                <div className="text-[0.7rem] text-slate-400">累计投入本金</div>
                 <div className="text-xl font-bold font-mono text-slate-200 mt-1">
                   {fmtWan(finalPoint.principal)}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[0.7rem] text-slate-500">
                   含初始 + {years * 12} 期定投
                 </div>
               </div>
               <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-                <div className="text-[11px] text-slate-400">纯复利收益</div>
+                <div className="text-[0.7rem] text-slate-400">纯复利收益</div>
                 <div className="text-xl font-bold font-mono text-sky-400 mt-1">
                   +{fmtWan(compoundProfit)}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[0.7rem] text-slate-500">
                   占总资产 {Math.round((compoundProfit / finalPoint.total) * 100)}%
                 </div>
               </div>
@@ -261,7 +261,7 @@ export function DcaMathLab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Drawdown Math */}
         <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-rose-400" />
             回撤不对称性：为什么绝对不能大亏？
           </h3>
@@ -303,7 +303,7 @@ export function DcaMathLab() {
 
         {/* Expectancy Calculator */}
         <section className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <Calculator className="w-5 h-5 text-sky-400" />
             交易系统的数学期望：胜率 vs 盈亏比
           </h3>
